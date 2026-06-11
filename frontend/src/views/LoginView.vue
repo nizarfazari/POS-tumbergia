@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+
+const router = useRouter()
+const auth = useAuthStore()
+
+const email = ref('')
+const password = ref('')
+const rememberMe = ref(false)
+const error = ref('')
+const isLoading = ref(false)
+
+async function handleLogin() {
+  error.value = ''
+  if (!email.value || !password.value) {
+    error.value = 'Please fill in all fields'
+    return
+  }
+
+  isLoading.value = true
+  // Simulate network delay
+  await new Promise((r) => setTimeout(r, 500))
+
+  const success = auth.login(email.value, password.value)
+  isLoading.value = false
+
+  if (success) {
+    router.push('/dashboard')
+  }
+}
+</script>
+
+<template>
+  <div class="flex min-h-screen items-center justify-center bg-gray-100 px-4">
+    <div class="w-full max-w-md rounded-xl bg-white p-8 shadow-lg">
+      <div class="text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-900">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
+          </svg>
+        </div>
+        <h2 class="mt-4 text-2xl font-bold text-gray-900">Welcome back</h2>
+        <p class="mt-1 text-sm text-gray-500">Sign in to your Admin POS account</p>
+      </div>
+
+      <form class="mt-6 space-y-4" @submit.prevent="handleLogin">
+        <div>
+          <label for="email" class="block text-sm font-medium text-gray-700">Email address</label>
+          <input
+            id="email"
+            v-model="email"
+            type="email"
+            placeholder="admin@pos.com"
+            class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+          <input
+            id="password"
+            v-model="password"
+            type="password"
+            placeholder="Enter your password"
+            class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            required
+          />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2">
+            <input
+              v-model="rememberMe"
+              type="checkbox"
+              class="h-4 w-4 rounded border-gray-300 text-slate-900 focus:ring-slate-900"
+            />
+            <span class="text-sm text-gray-600">Remember me</span>
+          </label>
+        </div>
+
+        <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
+
+        <button
+          type="submit"
+          :disabled="isLoading"
+          class="flex w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+        >
+          {{ isLoading ? 'Signing in...' : 'Sign in' }}
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-sm text-gray-500">
+        Don't have an account?
+        <RouterLink to="/register" class="font-medium text-slate-900 hover:underline">
+          Register
+        </RouterLink>
+      </p>
+    </div>
+  </div>
+</template>
