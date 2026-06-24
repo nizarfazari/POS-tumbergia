@@ -11,3 +11,5 @@ backend/.env
 # Logs
 *.logbackend/main
 backend/server
+backend/main
+backend/.serena/logs/
