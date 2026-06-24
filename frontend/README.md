@@ -1,48 +1,97 @@
-# Admin-POS
+# Admin POS
 
-This template should help get you started developing with Vue 3 in Vite.
+A modern Point of Sale (POS) admin dashboard built with Vue 3. It provides an intuitive interface for managing restaurant/retail operations including menu management, cashier operations, order tracking, table management, accounting, and reporting.
 
-## Recommended IDE Setup
+## Tech Stack
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Framework:** [Vue 3](https://vuejs.org/) (Composition API + `<script setup>`)
+- **Build Tool:** [Vite](https://vitejs.dev/)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **State Management:** [Pinia](https://pinia.vuejs.org/)
+- **Routing:** [Vue Router](https://router.vuejs.org/)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+- **Linting:** ESLint + Oxlint
+- **Formatting:** Prettier
 
-## Recommended Browser Setup
+## Features
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+- **Dashboard** — Overview of business metrics and key insights
+- **Menu** — Manage products, categories, and pricing
+- **Cashier** — Process sales and transactions
+- **Orders** — View and manage customer orders
+- **Reports** — Sales and performance analytics
+- **Tables** — Manage floor tables and seating
+- **Accounting** — Track financial records
+- **Settings** — System configuration and preferences
+- **Authentication** — Login and register pages with route guards
 
-## Type Support for `.vue` Imports in TS
+## Project Structure
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+```
+frontend/
+├── src/
+│   ├── components/     # Reusable Vue components (e.g., PageNavbar)
+│   ├── views/          # Page-level views (Dashboard, Cashier, Orders, etc.)
+│   ├── router/         # Vue Router configuration with auth guards
+│   ├── stores/         # Pinia stores (auth, pos, counter)
+│   ├── assets/         # Global styles and static assets
+│   ├── App.vue         # Root layout with sidebar navigation
+│   └── main.ts         # Application entry point
+├── public/             # Static public assets
+├── index.html          # HTML entry point
+├── vite.config.ts      # Vite configuration with path aliases
+├── tailwindcss.config  # Tailwind CSS v4 (via @tailwindcss/vite)
+└── package.json
+```
 
-## Customize configuration
+## Prerequisites
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+- **Node.js:** `^20.19.0 || >=22.12.0`
+- **Package Manager:** [Bun](https://bun.sh/) (recommended), or npm/yarn/pnpm
 
-## Project Setup
+## Setup
 
 ```sh
 bun install
 ```
 
-### Compile and Hot-Reload for Development
+## Development
 
 ```sh
+# Start dev server with hot reload
 bun dev
-```
 
-### Type-Check, Compile and Minify for Production
-
-```sh
+# Type-check and build for production
 bun run build
+
+# Preview production build locally
+bun preview
+
+# Run type checking
+bun run type-check
+
+# Run all linters (oxlint + eslint)
+bun run lint
+
+# Format code with Prettier
+bun run format
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+## IDE Setup
 
-```sh
-bun lint
-```
+We recommend [VS Code](https://code.visualstudio.com/) with the official [Vue extension](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (Volar) for the best TypeScript support in `.vue` files.
+
+### Browser DevTools
+
+- **Chromium-based** (Chrome, Edge, Brave): [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
+- **Firefox:** [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
+
+## Routing & Auth
+
+- Public routes: `/login`, `/register`
+- Protected routes: `/dashboard`, `/menu`, `/cashier`, `/orders`, `/reports`, `/tables`, `/accounting`, `/settings`
+- Unauthenticated users are redirected to `/login`; authenticated users hitting public pages are redirected to `/dashboard`.
+
+## License
+
+[Specify your license here]

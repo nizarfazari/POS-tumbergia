@@ -1,53 +1,70 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
+import { authApi } from '../api/auth'
+import type { User } from '../types/api'
 
-interface User {
-  name: string
-  email: string
-}
+const TOKEN_KEY = 'token'
 
-const STORAGE_KEY = 'admin-pos-auth'
-
-function getStoredUser(): User | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as User
-  } catch { /* ignore */ }
-  return null
-}
-
-function setStoredUser(user: User | null) {
-  if (user) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-  } else {
-    localStorage.removeItem(STORAGE_KEY)
-  }
+function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY)
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(getStoredUser())
-  const isAuthenticated = computed(() => user.value !== null)
+  const user = ref<User | null>(null)
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
+  const isAuthenticated = computed(() => !!getStoredToken())
 
-  function login(email: string, password: string) {
-    // Accept any credentials for demo
-    const name = email.split('@')[0] || 'User'
-    const newUser: User = { name: name.charAt(0).toUpperCase() + name.slice(1), email }
-    user.value = newUser
-    setStoredUser(newUser)
-    return true
+  async function loadUser(signal?: AbortSignal) {
+    if (!getStoredToken()) return
+    try {
+      isLoading.value = true
+      error.value = null
+      user.value = await authApi.me(signal)
+    } catch (err) {
+      error.value = (err as Error).message
+      logout()
+    } finally {
+      isLoading.value = false
+    }
   }
 
-  function register(name: string, email: string, password: string) {
-    const newUser: User = { name, email }
-    user.value = newUser
-    setStoredUser(newUser)
-    return true
+  async function login(email: string, password: string) {
+    try {
+      isLoading.value = true
+      error.value = null
+      const resp = await authApi.login(email, password)
+      localStorage.setItem(TOKEN_KEY, resp.token)
+      user.value = resp.user
+      return true
+    } catch (err) {
+      error.value = (err as Error).message
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function register(name: string, email: string, password: string) {
+    try {
+      isLoading.value = true
+      error.value = null
+      const resp = await authApi.register(name, email, password)
+      localStorage.setItem(TOKEN_KEY, resp.token)
+      user.value = resp.user
+      return true
+    } catch (err) {
+      error.value = (err as Error).message
+      return false
+    } finally {
+      isLoading.value = false
+    }
   }
 
   function logout() {
     user.value = null
-    setStoredUser(null)
+    localStorage.removeItem(TOKEN_KEY)
   }
 
-  return { user, isAuthenticated, login, register, logout }
+  return { user, isAuthenticated, isLoading, error, login, register, logout, loadUser }
 })

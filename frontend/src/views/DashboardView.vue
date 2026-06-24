@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { usePosStore } from '../stores/pos'
 
 const pos = usePosStore()
@@ -11,6 +11,12 @@ const hasTransactions = computed(() => pos.todayTransactions.length > 0)
 function formatRupiah(amount: number): string {
   return 'Rp ' + amount.toLocaleString('id-ID')
 }
+
+onMounted(() => {
+  pos.loadDashboardStats()
+  pos.loadCashRecords()
+  pos.loadTransactions()
+})
 </script>
 
 <template>
@@ -96,7 +102,7 @@ function formatRupiah(amount: number): string {
         <div v-else class="mt-4 space-y-3">
           <div class="flex items-center justify-between rounded-lg border border-gray-100 p-3">
             <span class="text-sm text-gray-500">Opening Cash</span>
-            <span class="text-sm font-bold text-gray-900">{{ formatRupiah(pos.todayCashRecord!.openingCash) }}</span>
+            <span class="text-sm font-bold text-gray-900">{{ formatRupiah(pos.todayCashRecord!.opening_cash) }}</span>
           </div>
           <div class="flex items-center justify-between rounded-lg border border-gray-100 p-3">
             <span class="text-sm text-gray-500">Cash Revenue</span>
@@ -132,7 +138,7 @@ function formatRupiah(amount: number): string {
         </div>
         <div
           v-for="txn in pos.todayTransactions.slice().reverse().slice(0, 5)"
-          :key="txn.id"
+          :key="txn.transaction_id"
           class="flex items-center justify-between rounded-lg border border-gray-100 p-3"
         >
           <div class="flex items-center gap-3">
@@ -142,8 +148,8 @@ function formatRupiah(amount: number): string {
               </svg>
             </div>
             <div>
-              <p class="text-sm font-medium text-gray-900">{{ txn.id }}</p>
-              <p class="text-xs text-gray-500">{{ txn.items.length }} items &middot; {{ txn.paymentMethod.toUpperCase() }}</p>
+              <p class="text-sm font-medium text-gray-900">{{ txn.transaction_id }}</p>
+              <p class="text-xs text-gray-500">{{ txn.items.length }} items &middot; {{ txn.payment_method.toUpperCase() }}</p>
             </div>
           </div>
           <span class="text-sm font-medium text-gray-900">{{ formatRupiah(txn.total) }}</span>

@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
 import DashboardView from '../views/DashboardView.vue'
 import MenuView from '../views/MenuView.vue'
 import OrderView from '../views/OrderView.vue'
@@ -10,6 +9,7 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import CashierView from '../views/CashierView.vue'
 import ReportsView from '../views/ReportsView.vue'
+import CategoriesView from '../views/CategoriesView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -73,6 +73,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/categories',
+      name: 'categories',
+      component: CategoriesView,
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/settings',
       name: 'settings',
       component: SettingsView,
@@ -81,12 +87,12 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to, from, next) => {
-  const auth = useAuthStore()
+router.beforeEach(async (to, from, next) => {
+  const token = localStorage.getItem('token')
 
-  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+  if (to.meta.requiresAuth && !token) {
     next('/login')
-  } else if (to.meta.public && auth.isAuthenticated) {
+  } else if (to.meta.public && token) {
     next('/dashboard')
   } else {
     next()

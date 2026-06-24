@@ -93,6 +93,14 @@ function AccountingIcon(props: { class?: string }) {
   ])
 }
 
+function CategoriesIcon(props: { class?: string }) {
+  return svgIcon(props.class, [
+    h('path', { d: 'M3 7v14a2 2 0 0 0 2 2h14' }),
+    h('path', { d: 'M6 2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z' }),
+    h('path', { d: 'M12 2v16' }),
+  ])
+}
+
 function SettingsIcon(props: { class?: string }) {
   return svgIcon(props.class, [
     h('path', {
@@ -110,6 +118,7 @@ const navItems = [
   { name: 'Reports', path: '/reports', icon: ReportsIcon },
   { name: 'Tables', path: '/tables', icon: TableIcon },
   { name: 'Accounting', path: '/accounting', icon: AccountingIcon },
+  { name: 'Categories', path: '/categories', icon: CategoriesIcon },
   { name: 'Settings', path: '/settings', icon: SettingsIcon },
 ]
 

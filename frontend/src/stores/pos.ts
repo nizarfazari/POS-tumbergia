@@ -1,98 +1,46 @@
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-
-export interface MenuItem {
-  id: string
-  name: string
-  category: string
-  price: number
-  status: 'Available' | 'Out of Stock'
-  isFavorite: boolean
-}
+import { menuApi, categoryApi } from '../api/menu'
+import { transactionApi } from '../api/transaction'
+import { cashApi } from '../api/cash'
+import { reportApi } from '../api/report'
+import type { MenuItem, Transaction, CashRecord, DashboardStats, SalesByItem, BestSellerItem, PaymentBreakdown } from '../types/api'
+import type { CreateMenuItemRequest } from '../api/menu'
 
 export interface CartItem {
-  menuItemId: string
+  menuItemId: number
   name: string
   price: number
   quantity: number
-}
-
-export interface Transaction {
-  id: string
-  items: CartItem[]
-  total: number
-  paymentMethod: 'cash' | 'qris'
-  timestamp: string
-  date: string
-}
-
-export interface DailyCash {
-  date: string
-  openingCash: number
-  closingCash: number | null
-  actualCash: number | null
-}
-
-function generateId(): string {
-  return 'TXN-' + Date.now().toString(36).toUpperCase()
 }
 
 function getToday(): string {
   return new Date().toISOString().split('T')[0] as string
 }
 
-const TXN_STORAGE = 'admin-pos-transactions'
-const CASH_STORAGE = 'admin-pos-cash'
-
-function loadTransactions(): Transaction[] {
-  try {
-    const raw = localStorage.getItem(TXN_STORAGE)
-    if (raw) return JSON.parse(raw) as Transaction[]
-  } catch { /* ignore */ }
-  return []
-}
-
-function saveTransactions(data: Transaction[]) {
-  localStorage.setItem(TXN_STORAGE, JSON.stringify(data))
-}
-
-function loadDailyCash(): DailyCash[] {
-  try {
-    const raw = localStorage.getItem(CASH_STORAGE)
-    if (raw) return JSON.parse(raw) as DailyCash[]
-  } catch { /* ignore */ }
-  return []
-}
-
-function saveDailyCash(data: DailyCash[]) {
-  localStorage.setItem(CASH_STORAGE, JSON.stringify(data))
-}
-
-const defaultMenuItems: MenuItem[] = [
-  { id: 'soto-lesah', name: 'Soto Lesah', category: 'Main Course', price: 25000, status: 'Available', isFavorite: true },
-  { id: 'nasi-langgi', name: 'Nasi Langgi', category: 'Main Course', price: 20000, status: 'Available', isFavorite: true },
-  { id: 'dawet-ireng', name: 'Dawet Ireng', category: 'Desserts', price: 10000, status: 'Available', isFavorite: true },
-  { id: 'es-teh', name: 'Es Teh', category: 'Beverages', price: 5000, status: 'Available', isFavorite: false },
-  { id: 'es-jeruk', name: 'Es Jeruk', category: 'Beverages', price: 7000, status: 'Available', isFavorite: false },
-  { id: 'tempe-goreng', name: 'Tempe Goreng', category: 'Appetizers', price: 3000, status: 'Available', isFavorite: false },
-  { id: 'tahu-goreng', name: 'Tahu Goreng', category: 'Appetizers', price: 3000, status: 'Available', isFavorite: false },
-  { id: 'kerupuk', name: 'Kerupuk', category: 'Appetizers', price: 2000, status: 'Available', isFavorite: false },
-]
-
 export const usePosStore = defineStore('pos', () => {
   // Menu items
-  const menuItems = ref<MenuItem[]>([...defaultMenuItems])
+  const menuItems = ref<MenuItem[]>([])
+  const isLoadingMenu = ref(false)
+
+  // Categories
+  const categories = ref<import('../types/api').Category[]>([])
+  const isLoadingCategories = ref(false)
 
   // Cart state
   const cart = ref<CartItem[]>([])
 
   // Transactions
-  const transactions = ref<Transaction[]>(loadTransactions())
-  watch(transactions, saveTransactions, { deep: true })
+  const transactions = ref<Transaction[]>([])
+  const isLoadingTransactions = ref(false)
 
   // Daily cash records
-  const dailyCashRecords = ref<DailyCash[]>(loadDailyCash())
-  watch(dailyCashRecords, saveDailyCash, { deep: true })
+  const cashRecords = ref<CashRecord[]>([])
+  const isLoadingCash = ref(false)
+
+  // Dashboard stats
+  const dashboardStats = ref<DashboardStats | null>(null)
+  const isLoadingStats = ref(false)
 
   // Computed getters
   const today = computed(() => getToday())
@@ -101,15 +49,17 @@ export const usePosStore = defineStore('pos', () => {
     transactions.value.filter((t) => t.date === today.value)
   )
 
-  const todaySalesByItem = computed(() => {
-    const map: Record<string, { name: string; quantity: number; revenue: number }> = {}
+  const todaySalesByItem = computed<SalesByItem[]>(() => {
+    const map: Record<string, SalesByItem> = {}
     for (const txn of todayTransactions.value) {
       for (const item of txn.items) {
-        if (!map[item.menuItemId]) {
-          map[item.menuItemId] = { name: item.name, quantity: 0, revenue: 0 }
+        let entry = map[item.name]
+        if (!entry) {
+          entry = { name: item.name, quantity: 0, revenue: 0 }
+          map[item.name] = entry
         }
-        map[item.menuItemId]!.quantity += item.quantity
-        map[item.menuItemId]!.revenue += item.price * item.quantity
+        entry.quantity += item.quantity
+        entry.revenue += item.price * item.quantity
       }
     }
     return Object.values(map).sort((a, b) => b.quantity - a.quantity)
@@ -121,41 +71,163 @@ export const usePosStore = defineStore('pos', () => {
 
   const todayCashRevenue = computed(() =>
     todayTransactions.value
-      .filter((t) => t.paymentMethod === 'cash')
+      .filter((t) => t.payment_method === 'cash')
       .reduce((sum, t) => sum + t.total, 0)
   )
 
   const todayQrisRevenue = computed(() =>
     todayTransactions.value
-      .filter((t) => t.paymentMethod === 'qris')
+      .filter((t) => t.payment_method === 'qris')
       .reduce((sum, t) => sum + t.total, 0)
   )
 
   const todayCashCount = computed(() =>
-    todayTransactions.value.filter((t) => t.paymentMethod === 'cash').length
+    todayTransactions.value.filter((t) => t.payment_method === 'cash').length
   )
 
   const todayQrisCount = computed(() =>
-    todayTransactions.value.filter((t) => t.paymentMethod === 'qris').length
+    todayTransactions.value.filter((t) => t.payment_method === 'qris').length
   )
 
   const todayCashRecord = computed(() => {
-    return dailyCashRecords.value.find((d) => d.date === today.value) || null
+    return cashRecords.value.find((d) => d.date === today.value) || null
   })
 
   const expectedClosingCash = computed(() => {
     const rec = todayCashRecord.value
     if (!rec) return 0
-    return rec.openingCash + todayCashRevenue.value
+    return rec.opening_cash + todayCashRevenue.value
   })
 
   const cashDifference = computed(() => {
     const rec = todayCashRecord.value
-    if (!rec || rec.actualCash === null) return null
-    return rec.actualCash - expectedClosingCash.value
+    if (!rec || rec.actual_cash === null || rec.actual_cash === undefined) return null
+    return rec.actual_cash - expectedClosingCash.value
   })
 
-  // Actions
+  // API Actions
+  async function loadMenu(signal?: AbortSignal) {
+    isLoadingMenu.value = true
+    try {
+      menuItems.value = await menuApi.getAll(signal)
+    } catch (err) {
+      console.error('Failed to load menu:', err)
+    } finally {
+      isLoadingMenu.value = false
+    }
+  }
+
+  async function loadCategories(signal?: AbortSignal) {
+    isLoadingCategories.value = true
+    try {
+      categories.value = await categoryApi.getAll(signal)
+    } catch (err) {
+      console.error('Failed to load categories:', err)
+    } finally {
+      isLoadingCategories.value = false
+    }
+  }
+
+  async function createCategory(name: string) {
+    const category = await categoryApi.create(name)
+    await loadCategories()
+    return category
+  }
+
+  async function deleteCategory(id: number) {
+    await categoryApi.delete(id)
+    await loadCategories()
+  }
+
+  async function createMenuItem(data: CreateMenuItemRequest) {
+    const item = await menuApi.create(data)
+    await loadMenu()
+    return item
+  }
+
+  async function updateMenuItem(id: number, data: import('../api/menu').UpdateMenuItemRequest) {
+    const item = await menuApi.update(id, data)
+    await loadMenu()
+    return item
+  }
+
+  async function deleteMenuItem(id: number) {
+    await menuApi.delete(id)
+    await loadMenu()
+  }
+
+  async function loadTransactions(signal?: AbortSignal) {
+    isLoadingTransactions.value = true
+    try {
+      transactions.value = await transactionApi.getAll(undefined, signal)
+    } catch (err) {
+      console.error('Failed to load transactions:', err)
+    } finally {
+      isLoadingTransactions.value = false
+    }
+  }
+
+  async function loadDashboardStats(signal?: AbortSignal) {
+    isLoadingStats.value = true
+    try {
+      dashboardStats.value = await reportApi.dashboardStats(signal)
+    } catch (err) {
+      console.error('Failed to load dashboard stats:', err)
+    } finally {
+      isLoadingStats.value = false
+    }
+  }
+
+  async function loadTodaySales(signal?: AbortSignal) {
+    try {
+      return await reportApi.todaySales(signal)
+    } catch (err) {
+      console.error('Failed to load today sales:', err)
+      return []
+    }
+  }
+
+  async function loadBestSellers(period: 'today' | 'week' | 'month', signal?: AbortSignal): Promise<BestSellerItem[]> {
+    try {
+      return await reportApi.bestSellers(period, signal)
+    } catch (err) {
+      console.error('Failed to load best sellers:', err)
+      return []
+    }
+  }
+
+  async function loadPaymentBreakdown(period: 'today' | 'week' | 'month', signal?: AbortSignal): Promise<PaymentBreakdown | null> {
+    try {
+      return await reportApi.paymentBreakdown(period, signal)
+    } catch (err) {
+      console.error('Failed to load payment breakdown:', err)
+      return null
+    }
+  }
+
+  async function loadCashRecords(signal?: AbortSignal) {
+    isLoadingCash.value = true
+    try {
+      const record = await cashApi.getToday(signal)
+      cashRecords.value = [record]
+    } catch {
+      // No cash record for today is normal
+      cashRecords.value = []
+    } finally {
+      isLoadingCash.value = false
+    }
+  }
+
+  async function loadAllData(signal?: AbortSignal) {
+    await Promise.all([
+      loadMenu(signal),
+      loadTransactions(signal),
+      loadDashboardStats(signal),
+      loadCashRecords(signal),
+    ])
+  }
+
+  // Cart Actions
   function addToCart(menuItem: MenuItem) {
     const existing = cart.value.find((item) => item.menuItemId === menuItem.id)
     if (existing) {
@@ -170,7 +242,7 @@ export const usePosStore = defineStore('pos', () => {
     }
   }
 
-  function updateCartQuantity(menuItemId: string, quantity: number) {
+  function updateCartQuantity(menuItemId: number, quantity: number) {
     const item = cart.value.find((i) => i.menuItemId === menuItemId)
     if (!item) return
     if (quantity <= 0) {
@@ -180,7 +252,7 @@ export const usePosStore = defineStore('pos', () => {
     }
   }
 
-  function removeFromCart(menuItemId: string) {
+  function removeFromCart(menuItemId: number) {
     cart.value = cart.value.filter((i) => i.menuItemId !== menuItemId)
   }
 
@@ -188,56 +260,52 @@ export const usePosStore = defineStore('pos', () => {
     cart.value = []
   }
 
-  function completeTransaction(paymentMethod: 'cash' | 'qris') {
+  async function completeTransaction(paymentMethod: 'cash' | 'qris', tableNumber: string, customerName?: string) {
     if (cart.value.length === 0) return
-    const total = cart.value.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    const txn: Transaction = {
-      id: generateId(),
-      items: [...cart.value],
-      total,
-      paymentMethod,
-      timestamp: new Date().toISOString(),
-      date: getToday(),
-    }
-    transactions.value.push(txn)
+    const items = cart.value.map((item) => ({
+      menu_item_id: item.menuItemId,
+      quantity: item.quantity,
+    }))
+    const txn = await transactionApi.create({
+      items,
+      payment_method: paymentMethod,
+      table_number: tableNumber,
+      customer_name: customerName || undefined,
+    })
+    transactions.value.unshift(txn)
     cart.value = []
+    // Refresh stats
+    await loadDashboardStats()
+    await loadCashRecords()
   }
 
-  function setOpeningCash(amount: number) {
-    const todayStr = getToday()
-    const existing = dailyCashRecords.value.find((d) => d.date === todayStr)
-    if (existing) {
-      existing.openingCash = amount
+  async function setOpeningCash(amount: number) {
+    const record = await cashApi.setOpening(amount)
+    const idx = cashRecords.value.findIndex((r) => r.date === record.date)
+    if (idx >= 0) {
+      cashRecords.value[idx] = record
     } else {
-      dailyCashRecords.value.push({
-        date: todayStr,
-        openingCash: amount,
-        closingCash: null,
-        actualCash: null,
-      })
+      cashRecords.value.push(record)
     }
   }
 
-  function setActualCash(amount: number) {
-    const todayStr = getToday()
-    const existing = dailyCashRecords.value.find((d) => d.date === todayStr)
-    if (existing) {
-      existing.actualCash = amount
+  async function setActualCash(amount: number) {
+    const record = await cashApi.setActual(amount)
+    const idx = cashRecords.value.findIndex((r) => r.date === record.date)
+    if (idx >= 0) {
+      cashRecords.value[idx] = record
     } else {
-      dailyCashRecords.value.push({
-        date: todayStr,
-        openingCash: 0,
-        closingCash: null,
-        actualCash: amount,
-      })
+      cashRecords.value.push(record)
     }
   }
 
-  function closeDay(closingCash: number) {
-    const todayStr = getToday()
-    const existing = dailyCashRecords.value.find((d) => d.date === todayStr)
-    if (existing) {
-      existing.closingCash = closingCash
+  async function closeDay(closingCash: number) {
+    const record = await cashApi.closeDay(closingCash)
+    const idx = cashRecords.value.findIndex((r) => r.date === record.date)
+    if (idx >= 0) {
+      cashRecords.value[idx] = record
+    } else {
+      cashRecords.value.push(record)
     }
   }
 
@@ -251,11 +319,13 @@ export const usePosStore = defineStore('pos', () => {
     let totalQty = 0
     for (const txn of txns) {
       for (const item of txn.items) {
-        if (!map[item.menuItemId]) {
-          map[item.menuItemId] = { name: item.name, quantity: 0, revenue: 0 }
+        let entry = map[item.name]
+        if (!entry) {
+          entry = { name: item.name, quantity: 0, revenue: 0 }
+          map[item.name] = entry
         }
-        map[item.menuItemId]!.quantity += item.quantity
-        map[item.menuItemId]!.revenue += item.price * item.quantity
+        entry.quantity += item.quantity
+        entry.revenue += item.price * item.quantity
         totalQty += item.quantity
       }
     }
@@ -292,7 +362,14 @@ export const usePosStore = defineStore('pos', () => {
     menuItems,
     cart,
     transactions,
-    dailyCashRecords,
+    cashRecords,
+    dashboardStats,
+    categories,
+    isLoadingMenu,
+    isLoadingTransactions,
+    isLoadingCash,
+    isLoadingStats,
+    isLoadingCategories,
     today,
     todayTransactions,
     todaySalesByItem,
@@ -315,6 +392,20 @@ export const usePosStore = defineStore('pos', () => {
     getBestSellers,
     getWeekTransactions,
     getMonthTransactions,
+    loadMenu,
+    loadCategories,
+    createCategory,
+    deleteCategory,
+    createMenuItem,
+    updateMenuItem,
+    deleteMenuItem,
+    loadTransactions,
+    loadDashboardStats,
+    loadTodaySales,
+    loadBestSellers,
+    loadPaymentBreakdown,
+    loadCashRecords,
+    loadAllData,
     todayTransactionsRaw: todayTransactions,
   }
 })

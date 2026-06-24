@@ -20,14 +20,13 @@ async function handleLogin() {
   }
 
   isLoading.value = true
-  // Simulate network delay
-  await new Promise((r) => setTimeout(r, 500))
-
-  const success = auth.login(email.value, password.value)
+  const success = await auth.login(email.value, password.value)
   isLoading.value = false
 
   if (success) {
     router.push('/dashboard')
+  } else {
+    error.value = auth.error || 'Invalid email or password'
   }
 }
 </script>

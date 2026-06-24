@@ -29,13 +29,13 @@ async function handleRegister() {
   }
 
   isLoading.value = true
-  await new Promise((r) => setTimeout(r, 500))
-
-  const success = auth.register(name.value, email.value, password.value)
+  const success = await auth.register(name.value, email.value, password.value)
   isLoading.value = false
 
   if (success) {
     router.push('/dashboard')
+  } else {
+    error.value = auth.error || 'Registration failed'
   }
 }
 </script>

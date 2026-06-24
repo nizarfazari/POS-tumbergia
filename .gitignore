@@ -9,4 +9,5 @@ backend/dist
 backend/.env
 
 # Logs
-*.log
+*.logbackend/main
+backend/server

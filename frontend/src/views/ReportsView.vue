@@ -1,26 +1,20 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { usePosStore } from '../stores/pos'
+import type { BestSellerItem, PaymentBreakdown } from '../types/api'
 
 const pos = usePosStore()
 
 type FilterPeriod = 'today' | 'week' | 'month'
 const period = ref<FilterPeriod>('today')
 
-const filteredTransactions = computed(() => {
-  if (period.value === 'today') return pos.todayTransactions
-  if (period.value === 'week') return pos.getWeekTransactions()
-  return pos.getMonthTransactions()
-})
-
-const bestSellers = computed(() => {
-  return pos.getBestSellers(filteredTransactions.value)
-})
+const bestSellers = ref<BestSellerItem[]>([])
+const paymentBreakdown = ref<PaymentBreakdown | null>(null)
 
 const topFive = computed(() => bestSellers.value.slice(0, 5))
 
 const totalRevenue = computed(() =>
-  filteredTransactions.value.reduce((sum, t) => sum + t.total, 0)
+  bestSellers.value.reduce((sum, item) => sum + item.revenue, 0)
 )
 
 const totalItemsSold = computed(() =>
@@ -41,6 +35,19 @@ const periodLabels: Record<FilterPeriod, string> = {
   week: 'This Week',
   month: 'This Month',
 }
+
+async function loadData() {
+  bestSellers.value = await pos.loadBestSellers(period.value)
+  paymentBreakdown.value = await pos.loadPaymentBreakdown(period.value)
+}
+
+onMounted(() => {
+  loadData()
+})
+
+watch(period, () => {
+  loadData()
+})
 </script>
 
 <template>
@@ -72,7 +79,7 @@ const periodLabels: Record<FilterPeriod, string> = {
       </div>
       <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <p class="text-sm font-medium text-gray-500">Total Transactions</p>
-        <p class="mt-2 text-2xl font-bold text-gray-900">{{ filteredTransactions.length }}</p>
+        <p class="mt-2 text-2xl font-bold text-gray-900">{{ bestSellers.length > 0 ? '—' : '0' }}</p>
       </div>
     </div>
 
@@ -119,7 +126,7 @@ const periodLabels: Record<FilterPeriod, string> = {
     </div>
 
     <!-- Payment Method Breakdown -->
-    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div v-if="paymentBreakdown" class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <h2 class="text-lg font-semibold text-gray-900">Payment Method Breakdown</h2>
         <div class="mt-4 space-y-3">
@@ -134,14 +141,10 @@ const periodLabels: Record<FilterPeriod, string> = {
             </div>
             <div class="text-right">
               <p class="text-sm font-bold text-gray-900">
-                {{ formatRupiah(
-                  filteredTransactions
-                    .filter(t => t.paymentMethod === 'cash')
-                    .reduce((sum, t) => sum + t.total, 0)
-                ) }}
+                {{ formatRupiah(paymentBreakdown.cash.revenue) }}
               </p>
               <p class="text-xs text-gray-500">
-                {{ filteredTransactions.filter(t => t.paymentMethod === 'cash').length }} transactions
+                {{ paymentBreakdown.cash.transactions }} transactions
               </p>
             </div>
           </div>
@@ -156,14 +159,10 @@ const periodLabels: Record<FilterPeriod, string> = {
             </div>
             <div class="text-right">
               <p class="text-sm font-bold text-gray-900">
-                {{ formatRupiah(
-                  filteredTransactions
-                    .filter(t => t.paymentMethod === 'qris')
-                    .reduce((sum, t) => sum + t.total, 0)
-                ) }}
+                {{ formatRupiah(paymentBreakdown.qris.revenue) }}
               </p>
               <p class="text-xs text-gray-500">
-                {{ filteredTransactions.filter(t => t.paymentMethod === 'qris').length }} transactions
+                {{ paymentBreakdown.qris.transactions }} transactions
               </p>
             </div>
           </div>

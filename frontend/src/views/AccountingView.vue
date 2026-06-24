@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { usePosStore } from '../stores/pos'
 
 const pos = usePosStore()
@@ -12,31 +12,36 @@ const showClosingModal = ref(false)
 const hasOpeningCash = computed(() => pos.todayCashRecord !== null)
 
 const cashDifference = computed(() => {
-  if (pos.todayCashRecord?.actualCash === null) return null
-  return (pos.todayCashRecord?.actualCash ?? 0) - pos.expectedClosingCash
+  if (pos.todayCashRecord?.actual_cash === null || pos.todayCashRecord?.actual_cash === undefined) return null
+  return (pos.todayCashRecord?.actual_cash ?? 0) - pos.expectedClosingCash
 })
 
 function formatRupiah(amount: number): string {
   return 'Rp ' + amount.toLocaleString('id-ID')
 }
 
-function saveOpeningCash() {
+async function saveOpeningCash() {
   const amount = parseInt(openingCashInput.value.replace(/\D/g, ''))
   if (!isNaN(amount) && amount >= 0) {
-    pos.setOpeningCash(amount)
+    await pos.setOpeningCash(amount)
     showOpeningModal.value = false
     openingCashInput.value = ''
   }
 }
 
-function saveClosingCash() {
+async function saveClosingCash() {
   const amount = parseInt(actualCashInput.value.replace(/\D/g, ''))
   if (!isNaN(amount) && amount >= 0) {
-    pos.setActualCash(amount)
+    await pos.setActualCash(amount)
     showClosingModal.value = false
     actualCashInput.value = ''
   }
 }
+
+onMounted(() => {
+  pos.loadCashRecords()
+  pos.loadTransactions()
+})
 </script>
 
 <template>
@@ -67,7 +72,7 @@ function saveClosingCash() {
         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <p class="text-sm font-medium text-gray-500">Opening Cash</p>
           <p class="mt-2 text-2xl font-bold text-gray-900">
-            {{ hasOpeningCash ? formatRupiah(pos.todayCashRecord!.openingCash) : '-' }}
+            {{ hasOpeningCash ? formatRupiah(pos.todayCashRecord!.opening_cash) : '-' }}
           </p>
         </div>
         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -81,7 +86,7 @@ function saveClosingCash() {
         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <p class="text-sm font-medium text-gray-500">Actual Cash Counted</p>
           <p class="mt-2 text-2xl font-bold" :class="cashDifference !== null ? (cashDifference === 0 ? 'text-gray-900' : cashDifference! > 0 ? 'text-green-600' : 'text-red-600') : 'text-gray-900'">
-            {{ pos.todayCashRecord?.actualCash !== null && pos.todayCashRecord?.actualCash !== undefined ? formatRupiah(pos.todayCashRecord!.actualCash!) : '-' }}
+            {{ pos.todayCashRecord?.actual_cash !== null && pos.todayCashRecord?.actual_cash !== undefined ? formatRupiah(pos.todayCashRecord!.actual_cash!) : '-' }}
           </p>
         </div>
       </div>
@@ -133,7 +138,7 @@ function saveClosingCash() {
       </div>
     </div>
 
-    <!-- Original Accounting Summary -->
+    <!-- Financial Summary -->
     <div class="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-semibold text-gray-900">Financial Summary</h2>
@@ -203,7 +208,7 @@ function saveClosingCash() {
         <div class="mt-4 space-y-3 rounded-lg bg-gray-50 p-3">
           <div class="flex items-center justify-between text-sm">
             <span class="text-gray-500">Opening Cash</span>
-            <span class="font-medium text-gray-900">{{ formatRupiah(pos.todayCashRecord?.openingCash ?? 0) }}</span>
+            <span class="font-medium text-gray-900">{{ formatRupiah(pos.todayCashRecord?.opening_cash ?? 0) }}</span>
           </div>
           <div class="flex items-center justify-between text-sm">
             <span class="text-gray-500">Cash Sales</span>
