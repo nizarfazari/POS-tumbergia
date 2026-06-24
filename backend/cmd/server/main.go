@@ -61,6 +61,13 @@ func main() {
 	}
 	fmt.Println("Database seeded successfully")
 
+	// Backfill: set empty status on existing transactions to "complete" (pre-migration data)
+	backfillCtx, backfillCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer backfillCancel()
+	if err := database.DB.WithContext(backfillCtx).Model(&models.Transaction{}).Where("status = ?", "").Update("status", "complete").Error; err != nil {
+		fmt.Printf("Warning: failed to backfill transaction statuses: %v\n", err)
+	}
+
 	// Setup Gin
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()

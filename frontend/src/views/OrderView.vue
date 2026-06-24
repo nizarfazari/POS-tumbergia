@@ -47,22 +47,24 @@ function toggleExpand(id: number) {
   expandedId.value = expandedId.value === id ? null : id
 }
 
+const DEFAULT_STATUS = { card: 'border-l-gray-300', badge: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' }
+
 const statusStyles: Record<string, { card: string; badge: string; dot: string }> = {
-  waiting: {
-    card: 'border-l-amber-400',
-    badge: 'bg-amber-100 text-amber-700',
-    dot: 'bg-amber-500',
-  },
-  complete: {
-    card: 'border-l-green-400',
-    badge: 'bg-green-100 text-green-700',
-    dot: 'bg-green-500',
-  },
+  waiting: { card: 'border-l-amber-400', badge: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' },
+  complete: { card: 'border-l-green-400', badge: 'bg-green-100 text-green-700', dot: 'bg-green-500' },
 }
 
 const statusLabels: Record<string, string> = {
   waiting: 'Waiting',
   complete: 'Complete',
+}
+
+function getStatusStyle(status: string) {
+  return statusStyles[status] || DEFAULT_STATUS
+}
+
+function getStatusLabel(status: string) {
+  return statusLabels[status] || status || 'Unknown'
 }
 
 const paymentStyles: Record<string, string> = {
@@ -141,16 +143,16 @@ onMounted(() => {
         v-for="order in filteredOrders"
         :key="order.id"
         class="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-        :class="[statusStyles[order.status].card, 'border-l-4']"
+        :class="[getStatusStyle(order.status).card, 'border-l-4']"
       >
         <!-- Card Header: Status + Time -->
         <div class="flex items-center justify-between px-5 pt-4">
           <span
             class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"
-            :class="statusStyles[order.status].badge"
+            :class="getStatusStyle(order.status).badge"
           >
-            <span class="h-2 w-2 rounded-full" :class="statusStyles[order.status].dot"></span>
-            {{ statusLabels[order.status] }}
+            <span class="h-2 w-2 rounded-full" :class="getStatusStyle(order.status).dot"></span>
+            {{ getStatusLabel(order.status) }}
           </span>
           <span class="text-[11px] text-gray-400">{{ formatTime(order.timestamp) }}</span>
         </div>
