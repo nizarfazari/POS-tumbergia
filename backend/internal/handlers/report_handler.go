@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -75,7 +76,13 @@ func (h *ReportHandler) BestSellers(c *gin.Context) {
 		}
 	}
 
-	bestSellers, err := h.service.GetBestSellers(c.Request.Context(), startDate, endDate)
+	// Parse optional category_id filter
+	var categoryID uint = 0
+	if catStr := c.Query("category_id"); catStr != "" {
+		fmt.Sscanf(catStr, "%d", &categoryID)
+	}
+
+	bestSellers, err := h.service.GetBestSellers(c.Request.Context(), startDate, endDate, categoryID)
 	if err != nil {
 		utils.Error(c, http.StatusInternalServerError, err.Error())
 		return

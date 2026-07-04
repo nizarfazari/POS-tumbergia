@@ -41,9 +41,9 @@ func main() {
 		&models.User{},
 		&models.Category{},
 		&models.MenuItem{},
+		&models.Table{},
 		&models.Transaction{},
 		&models.TransactionItem{},
-		&models.Table{},
 		&models.CashRecord{},
 		&models.Setting{},
 	); err != nil {
@@ -61,10 +61,10 @@ func main() {
 	}
 	fmt.Println("Database seeded successfully")
 
-	// Backfill: set empty status on existing transactions to "complete" (pre-migration data)
+	// Backfill: set empty status on existing transactions to "completed" (pre-migration data)
 	backfillCtx, backfillCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer backfillCancel()
-	if err := database.DB.WithContext(backfillCtx).Model(&models.Transaction{}).Where("status = ?", "").Update("status", "complete").Error; err != nil {
+	if err := database.DB.WithContext(backfillCtx).Model(&models.Transaction{}).Where("status = ?", "").Update("status", "completed").Error; err != nil {
 		fmt.Printf("Warning: failed to backfill transaction statuses: %v\n", err)
 	}
 
@@ -109,5 +109,3 @@ func main() {
 	}
 	fmt.Println("Server exited gracefully")
 }
-
-

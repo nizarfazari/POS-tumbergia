@@ -10,6 +10,7 @@ import RegisterView from '../views/RegisterView.vue'
 import CashierView from '../views/CashierView.vue'
 import ReportsView from '../views/ReportsView.vue'
 import CategoriesView from '../views/CategoriesView.vue'
+import DailyReportView from '../views/DailyReportView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -83,6 +84,12 @@ const router = createRouter({
       name: 'settings',
       component: SettingsView,
       meta: { requiresAuth: true },
+    },
+    {
+      path: '/accounting/report',
+      name: 'daily-report',
+      component: DailyReportView,
+      meta: { requiresAuth: true, hideSidebar: true },
     },
   ],
 })

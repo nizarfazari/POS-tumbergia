@@ -93,10 +93,22 @@ export const usePosStore = defineStore('pos', () => {
     return cashRecords.value.find((d) => d.date === today.value) || null
   })
 
+  const todayExpenses = computed(() => {
+    const rec = todayCashRecord.value
+    if (!rec || !rec.expenses) return 0
+    try {
+      const items = JSON.parse(rec.expenses)
+      if (Array.isArray(items)) {
+        return items.reduce((sum: number, i: { amount: number }) => sum + (i.amount || 0), 0)
+      }
+    } catch {}
+    return 0
+  })
+
   const expectedClosingCash = computed(() => {
     const rec = todayCashRecord.value
     if (!rec) return 0
-    return rec.opening_cash + todayCashRevenue.value
+    return rec.opening_cash + todayCashRevenue.value - todayExpenses.value
   })
 
   const cashDifference = computed(() => {
@@ -137,6 +149,12 @@ export const usePosStore = defineStore('pos', () => {
   async function deleteCategory(id: number) {
     await categoryApi.delete(id)
     await loadCategories()
+  }
+
+  async function updateCategory(id: number, name: string) {
+    const category = await categoryApi.update(id, name)
+    await loadCategories()
+    return category
   }
 
   async function createMenuItem(data: CreateMenuItemRequest) {
@@ -187,9 +205,9 @@ export const usePosStore = defineStore('pos', () => {
     }
   }
 
-  async function loadBestSellers(period: 'today' | 'week' | 'month', signal?: AbortSignal): Promise<BestSellerItem[]> {
+  async function loadBestSellers(period: 'today' | 'week' | 'month', categoryId?: number, signal?: AbortSignal): Promise<BestSellerItem[]> {
     try {
-      return await reportApi.bestSellers(period, signal)
+      return await reportApi.bestSellers(period, categoryId, signal)
     } catch (err) {
       console.error('Failed to load best sellers:', err)
       return []
@@ -260,7 +278,7 @@ export const usePosStore = defineStore('pos', () => {
     cart.value = []
   }
 
-  async function completeTransaction(paymentMethod: 'cash' | 'qris', tableNumber: string, customerName?: string) {
+  async function completeTransaction(paymentMethod: 'cash' | 'qris' | undefined, tableNumber: string, customerName?: string, tableId?: number) {
     if (cart.value.length === 0) return
     const items = cart.value.map((item) => ({
       menu_item_id: item.menuItemId,
@@ -270,6 +288,7 @@ export const usePosStore = defineStore('pos', () => {
       items,
       payment_method: paymentMethod,
       table_number: tableNumber,
+      table_id: tableId,
       customer_name: customerName || undefined,
     })
     transactions.value.unshift(txn)
@@ -297,6 +316,17 @@ export const usePosStore = defineStore('pos', () => {
     } else {
       cashRecords.value.push(record)
     }
+  }
+
+  async function addExpense(description: string, amount: number) {
+    const record = await cashApi.addExpense(description, amount)
+    const idx = cashRecords.value.findIndex((r) => r.date === record.date)
+    if (idx >= 0) {
+      cashRecords.value[idx] = record
+    } else {
+      cashRecords.value.push(record)
+    }
+    return record
   }
 
   async function closeDay(closingCash: number) {
@@ -379,6 +409,7 @@ export const usePosStore = defineStore('pos', () => {
     todayCashCount,
     todayQrisCount,
     todayCashRecord,
+    todayExpenses,
     expectedClosingCash,
     cashDifference,
     addToCart,
@@ -388,6 +419,7 @@ export const usePosStore = defineStore('pos', () => {
     completeTransaction,
     setOpeningCash,
     setActualCash,
+    addExpense,
     closeDay,
     getBestSellers,
     getWeekTransactions,
@@ -395,6 +427,7 @@ export const usePosStore = defineStore('pos', () => {
     loadMenu,
     loadCategories,
     createCategory,
+    updateCategory,
     deleteCategory,
     createMenuItem,
     updateMenuItem,

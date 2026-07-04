@@ -92,7 +92,7 @@ onMounted(() => {
       <div
         v-for="(groupSettings, groupName) in groupedSettings"
         :key="groupName"
-        class="rounded-xl border border-gray-200 bg-white shadow-sm"
+        class="rounded-2xl border border-gray-100 bg-surface shadow-sm"
       >
         <div class="border-b border-gray-200 px-6 py-4">
           <h2 class="text-lg font-semibold text-gray-900">{{ groupName }}</h2>
@@ -111,18 +111,18 @@ onMounted(() => {
                 <input
                   v-model="editValue"
                   type="text"
-                  class="rounded-lg border border-gray-200 px-3 py-1 text-sm text-gray-900 focus:border-slate-500 focus:outline-none"
+                  class="rounded-xl border border-gray-200 px-3 py-1 text-sm text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   @keyup.enter="saveEdit(item.key)"
                   @keyup.esc="cancelEdit"
                 />
                 <button
-                  class="rounded-lg bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                  class="rounded-xl bg-primary px-3 py-1 text-xs font-medium text-white hover:bg-primary-dark active:scale-[0.98] transition-all"
                   @click="saveEdit(item.key)"
                 >
                   Save
                 </button>
                 <button
-                  class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                  class="rounded-xl border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
                   @click="cancelEdit"
                 >
                   Cancel
@@ -131,7 +131,7 @@ onMounted(() => {
               <template v-else>
                 <span class="text-sm text-gray-500">{{ item.value }}</span>
                 <button
-                  class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                  class="rounded-xl border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
                   @click="startEdit(item.key, item.value)"
                 >
                   Edit

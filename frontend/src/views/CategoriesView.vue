@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { usePosStore } from '../stores/pos'
+import type { Category } from '../types/api'
 
 const pos = usePosStore()
 
+// ---- Create ----
 const isSubmitting = ref(false)
 const formError = ref('')
 const newCategory = reactive({ name: '' })
+
+// ---- Edit ----
+const showEditModal = ref(false)
+const editingCategory = ref<Category | null>(null)
+const editName = ref('')
+const isEditing = ref(false)
+const editError = ref('')
 
 async function submitCategory() {
   formError.value = ''
@@ -25,6 +34,38 @@ async function submitCategory() {
     formError.value = 'Failed to add category. Please try again.'
   } finally {
     isSubmitting.value = false
+  }
+}
+
+function openEditModal(cat: Category) {
+  editingCategory.value = cat
+  editName.value = cat.name
+  editError.value = ''
+  showEditModal.value = true
+}
+
+function closeEditModal() {
+  showEditModal.value = false
+  editingCategory.value = null
+  editName.value = ''
+  editError.value = ''
+}
+
+async function saveEdit() {
+  if (!editingCategory.value) return
+  if (!editName.value.trim()) {
+    editError.value = 'Category name is required.'
+    return
+  }
+  isEditing.value = true
+  editError.value = ''
+  try {
+    await pos.updateCategory(editingCategory.value.id, editName.value.trim())
+    closeEditModal()
+  } catch (err: any) {
+    editError.value = err?.message || 'Failed to update category.'
+  } finally {
+    isEditing.value = false
   }
 }
 
@@ -49,18 +90,18 @@ onMounted(() => {
     <p class="mt-1 text-sm text-gray-500">Manage your menu categories.</p>
 
     <!-- Add Category Form -->
-    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <div class="mt-6 rounded-2xl border border-gray-100 bg-surface p-6 shadow-sm">
       <h2 class="text-sm font-semibold text-gray-900">Add New Category</h2>
       <div class="mt-3 flex gap-3">
         <input
           v-model="newCategory.name"
           type="text"
           placeholder="Category name"
-          class="flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:border-slate-500 focus:outline-none"
+          class="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-700 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           @keydown.enter="submitCategory"
         />
         <button
-          class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark active:scale-[0.98] transition-all disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="isSubmitting"
           @click="submitCategory"
         >
@@ -71,7 +112,7 @@ onMounted(() => {
     </div>
 
     <!-- Categories List -->
-    <div class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="mt-6 overflow-hidden rounded-2xl border border-gray-100 bg-surface shadow-sm">
       <div v-if="pos.isLoadingCategories" class="py-8 text-center text-sm text-gray-500">
         Loading categories...
       </div>
@@ -89,12 +130,20 @@ onMounted(() => {
             <td class="px-6 py-4 text-sm text-gray-500">{{ cat.id }}</td>
             <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ cat.name }}</td>
             <td class="px-6 py-4 text-right">
-              <button
-                class="text-sm font-medium text-red-600 hover:text-red-800"
-                @click="removeCategory(cat.id, cat.name)"
-              >
-                Delete
-              </button>
+              <div class="flex justify-end gap-2">
+                <button
+                  class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary-light transition-colors"
+                  @click="openEditModal(cat)"
+                >
+                  Edit
+                </button>
+                <button
+                  class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 transition-colors"
+                  @click="removeCategory(cat.id, cat.name)"
+                >
+                  Delete
+                </button>
+              </div>
             </td>
           </tr>
           <tr v-if="pos.categories.length === 0">
@@ -105,5 +154,62 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
+
+    <!-- Edit Category Modal -->
+    <Teleport to="body">
+      <div
+        v-if="showEditModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        @click.self="closeEditModal"
+      >
+        <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <h3 class="text-lg font-bold text-gray-900">Edit Category</h3>
+          <p class="mt-1 text-sm text-gray-500">
+            Rename "{{ editingCategory?.name }}"
+          </p>
+
+          <div class="mt-5">
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">Category Name</label>
+            <input
+              v-model="editName"
+              type="text"
+              placeholder="Category name"
+              class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-light"
+              @keydown.enter="saveEdit"
+            />
+          </div>
+
+          <p v-if="editError" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+            {{ editError }}
+          </p>
+
+          <div class="mt-5 flex gap-3">
+            <button
+              class="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+              @click="closeEditModal"
+            >
+              Cancel
+            </button>
+            <button
+              class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition-all hover:bg-primary-dark active:scale-95 disabled:opacity-50"
+              :disabled="isEditing"
+              @click="saveEdit"
+            >
+              <svg
+                v-if="isEditing"
+                class="h-4 w-4 animate-spin"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              {{ isEditing ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>

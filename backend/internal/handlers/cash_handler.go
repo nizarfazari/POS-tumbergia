@@ -76,3 +76,19 @@ func (h *CashHandler) CloseDay(c *gin.Context) {
 	}
 	utils.Success(c, http.StatusOK, record)
 }
+
+// AddExpense adds an expense entry to today's cash record.
+func (h *CashHandler) AddExpense(c *gin.Context) {
+	var req services.AddExpenseRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	record, err := h.service.AddExpense(c.Request.Context(), req)
+	if err != nil {
+		utils.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.Success(c, http.StatusOK, record)
+}

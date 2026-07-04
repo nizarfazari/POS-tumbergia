@@ -22,7 +22,7 @@ func Connect(ctx context.Context, cfg *config.Config) error {
 		log.New(log.Writer(), "\r\n", log.LstdFlags),
 		logger.Config{
 			SlowThreshold:             time.Second,
-			LogLevel:                  logger.Silent,
+			LogLevel:                  logger.Info,
 			IgnoreRecordNotFoundError: true,
 			Colorful:                  false,
 		},
@@ -72,5 +72,6 @@ func Migrate(ctx context.Context, models ...interface{}) error {
 	if DB == nil {
 		return fmt.Errorf("database not connected")
 	}
+
 	return DB.WithContext(ctx).AutoMigrate(models...)
 }

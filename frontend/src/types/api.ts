@@ -37,8 +37,10 @@ export interface Transaction {
   id: number
   transaction_id: string
   total: number
-  payment_method: 'cash' | 'qris'
-  status: 'waiting' | 'complete'
+  payment_method: 'cash' | 'qris' | ''
+  status: 'waiting' | 'completed'
+  table_id?: number | null
+  table?: Table | null
   table_number: string
   customer_name: string
   items: TransactionItem[]
@@ -60,6 +62,12 @@ export interface CashRecord {
   opening_cash: number
   closing_cash?: number | null
   actual_cash?: number | null
+  expenses?: string
+}
+
+export interface ExpenseItem {
+  description: string
+  amount: number
 }
 
 export interface Setting {
@@ -84,7 +92,10 @@ export interface SalesByItem {
 }
 
 export interface BestSellerItem {
+  id: number
   name: string
+  category_id: number
+  category_name: string
   quantity: number
   revenue: number
   percentage: number
@@ -110,4 +121,21 @@ export interface ApiResponse<T> {
 export interface AuthResponse {
   token: string
   user: User
+}
+
+export interface DailyReportSummary {
+  total_sales: number
+  total_cash_sales: number
+  total_qris_sales: number
+  total_expenses: number
+  net_income: number
+  transaction_count: number
+}
+
+export interface DailyReport {
+  date: string
+  transactions: Transaction[]
+  cash_record: CashRecord | null
+  expenses: ExpenseItem[]
+  summary: DailyReportSummary
 }

@@ -73,6 +73,10 @@ export const categoryApi = {
     return api.post<Category>('/categories', { name })
   },
 
+  async update(id: number, name: string): Promise<Category> {
+    return api.put<Category>(`/categories/${id}`, { name })
+  },
+
   async delete(id: number): Promise<unknown> {
     return api.delete<unknown>(`/categories/${id}`)
   },

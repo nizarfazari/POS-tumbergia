@@ -3,13 +3,15 @@ import type { Transaction } from '../types/api'
 
 export interface CreateTransactionRequest {
   items: { menu_item_id: number; quantity: number }[]
-  payment_method: 'cash' | 'qris'
+  payment_method?: 'cash' | 'qris'
   table_number: string
+  table_id?: number
   customer_name?: string
 }
 
 export interface UpdateStatusRequest {
-  status: 'waiting' | 'complete'
+  status: 'waiting' | 'completed'
+  payment_method?: 'cash' | 'qris'
 }
 
 export const transactionApi = {

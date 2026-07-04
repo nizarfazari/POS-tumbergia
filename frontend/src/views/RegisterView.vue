@@ -41,10 +41,10 @@ async function handleRegister() {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-gray-100 px-4">
-    <div class="w-full max-w-md rounded-xl bg-white p-8 shadow-lg">
+  <div class="flex min-h-screen items-center justify-center bg-background px-4">
+    <div class="w-full max-w-md rounded-2xl bg-surface p-8 card-shadow">
       <div class="text-center">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-900">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
           </svg>
@@ -61,7 +61,7 @@ async function handleRegister() {
             v-model="name"
             type="text"
             placeholder="John Doe"
-            class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            class="mt-1 block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
         </div>
@@ -73,7 +73,7 @@ async function handleRegister() {
             v-model="email"
             type="email"
             placeholder="john@example.com"
-            class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            class="mt-1 block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
         </div>
@@ -85,7 +85,7 @@ async function handleRegister() {
             v-model="password"
             type="password"
             placeholder="Min. 6 characters"
-            class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            class="mt-1 block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
         </div>
@@ -97,7 +97,7 @@ async function handleRegister() {
             v-model="confirmPassword"
             type="password"
             placeholder="Confirm your password"
-            class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            class="mt-1 block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
         </div>
@@ -107,7 +107,7 @@ async function handleRegister() {
         <button
           type="submit"
           :disabled="isLoading"
-          class="flex w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          class="flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary-dark active:scale-[0.98] transition-all disabled:opacity-50"
         >
           {{ isLoading ? 'Creating account...' : 'Sign up' }}
         </button>
@@ -115,7 +115,7 @@ async function handleRegister() {
 
       <p class="mt-6 text-center text-sm text-gray-500">
         Already have an account?
-        <RouterLink to="/login" class="font-medium text-slate-900 hover:underline">
+        <RouterLink to="/login" class="font-medium text-primary hover:underline">
           Sign in
         </RouterLink>
       </p>

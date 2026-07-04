@@ -92,26 +92,30 @@ function handleRemoveFile() {
 const showDeleteConfirm = ref(false)
 const deletingItem = ref<MenuItem | null>(null)
 const isDeleting = ref(false)
+const deleteError = ref('')
 
 function confirmDelete(item: MenuItem) {
   deletingItem.value = item
+  deleteError.value = ''
   showDeleteConfirm.value = true
 }
 
 function cancelDelete() {
   showDeleteConfirm.value = false
   deletingItem.value = null
+  deleteError.value = ''
 }
 
 async function executeDelete() {
   if (!deletingItem.value) return
   isDeleting.value = true
+  deleteError.value = ''
   try {
     await pos.deleteMenuItem(deletingItem.value.id)
     showDeleteConfirm.value = false
     deletingItem.value = null
-  } catch (err) {
-    console.error('Failed to delete menu item:', err)
+  } catch (err: any) {
+    deleteError.value = err?.message || 'Gagal menghapus item'
   } finally {
     isDeleting.value = false
   }
@@ -231,7 +235,7 @@ onMounted(() => {
   <div>
     <div class="flex items-center justify-between">
       <button
-        class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+        class="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark active:scale-[0.98] transition-all"
         @click="openCreateModal"
       >
         + Add Item
@@ -243,7 +247,7 @@ onMounted(() => {
         v-for="cat in categoryList"
         :key="cat"
         class="rounded-full px-3 py-1 text-sm font-medium transition-colors"
-        :class="selectedCategory === cat ? 'bg-slate-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+        :class="selectedCategory === cat ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
         @click="selectedCategory = cat"
       >
         {{ cat }}
@@ -254,7 +258,7 @@ onMounted(() => {
       Loading menu items...
     </div>
 
-    <div v-else class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div v-else class="mt-6 overflow-hidden rounded-2xl border border-gray-100 bg-surface shadow-sm">
       <table class="min-w-full divide-y divide-gray-200">
         <thead class="bg-gray-50">
           <tr>
@@ -286,7 +290,7 @@ onMounted(() => {
             <td class="px-6 py-4">
               <span
                 class="inline-flex rounded-full px-2 py-1 text-xs font-medium"
-                :class="item.status === 'Available' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                :class="item.status === 'Available' ? 'bg-success-light text-green-800' : 'bg-red-100 text-red-800'"
               >
                 {{ item.status }}
               </span>
@@ -294,7 +298,7 @@ onMounted(() => {
             <td class="px-6 py-4">
               <span
                 v-if="item.is_favorite"
-                class="inline-flex rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-800"
+                class="inline-flex rounded-full bg-primary-light px-2 py-1 text-xs font-medium text-primary-dark"
               >
                 Favorite
               </span>
@@ -302,7 +306,7 @@ onMounted(() => {
             <td class="px-6 py-4 text-right">
               <div class="flex justify-end gap-2">
                 <button
-                  class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                  class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary-light hover:text-primary transition-colors"
                   @click="openEditModal(item)"
                 >
                   Edit
@@ -335,7 +339,7 @@ onMounted(() => {
               v-model="form.name"
               type="text"
               placeholder="Item name"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -344,7 +348,7 @@ onMounted(() => {
             <label class="mb-1 block text-sm font-medium text-gray-700">Category</label>
             <select
               v-model.number="form.category_id"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option v-for="cat in pos.categories" :key="cat.id" :value="cat.id">
                 {{ cat.name }}
@@ -360,7 +364,7 @@ onMounted(() => {
               type="number"
               min="0"
               placeholder="0"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -369,7 +373,7 @@ onMounted(() => {
             <label class="mb-1 block text-sm font-medium text-gray-700">Status</label>
             <select
               v-model="form.status"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="Available">Available</option>
               <option value="Out of Stock">Out of Stock</option>
@@ -426,7 +430,7 @@ onMounted(() => {
               id="isFavorite"
               v-model="form.is_favorite"
               type="checkbox"
-              class="h-4 w-4 rounded border-gray-300 text-slate-900 focus:ring-slate-900"
+              class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
             />
             <label for="isFavorite" class="text-sm font-medium text-gray-700">Mark as Favorite</label>
           </div>
@@ -436,13 +440,13 @@ onMounted(() => {
 
         <div class="mt-6 flex gap-3">
           <button
-            class="flex-1 rounded-lg border border-gray-200 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            class="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             @click="closeModal"
           >
             Cancel
           </button>
           <button
-            class="flex-1 rounded-lg bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            class="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white hover:bg-primary-dark active:scale-[0.98] transition-all disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="isSubmitting"
             @click="submitForm"
           >
@@ -468,9 +472,12 @@ onMounted(() => {
             </p>
           </div>
         </div>
-        <div class="mt-6 flex gap-3">
+        <p v-if="deleteError" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+          {{ deleteError }}
+        </p>
+        <div class="mt-4 flex gap-3">
           <button
-            class="flex-1 rounded-lg border border-gray-200 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            class="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             :disabled="isDeleting"
             @click="cancelDelete"
           >

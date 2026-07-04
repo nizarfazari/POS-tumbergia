@@ -43,6 +43,19 @@ func (s *CategoryService) Create(ctx context.Context, name string) (*models.Cate
 	return &category, nil
 }
 
+// Update updates a category name.
+func (s *CategoryService) Update(ctx context.Context, id uint, name string) (*models.Category, error) {
+	var category models.Category
+	if err := database.DB.WithContext(ctx).First(&category, id).Error; err != nil {
+		return nil, fmt.Errorf("category not found")
+	}
+	category.Name = name
+	if err := database.DB.WithContext(ctx).Save(&category).Error; err != nil {
+		return nil, fmt.Errorf("failed to update category: %w", err)
+	}
+	return &category, nil
+}
+
 // Delete removes a category.
 func (s *CategoryService) Delete(ctx context.Context, id uint) error {
 	if err := database.DB.WithContext(ctx).Delete(&models.Category{}, id).Error; err != nil {

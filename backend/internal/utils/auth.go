@@ -53,5 +53,5 @@ func ParseJWT(tokenString, secret string) (*jwt.MapClaims, error) {
 
 // GenerateTransactionID creates a unique transaction ID.
 func GenerateTransactionID() string {
-	return fmt.Sprintf("TXN-%s", time.Now().Format("20060102150405"))
+	return fmt.Sprintf("TBG-%s", time.Now().Format("20060102150405"))
 }

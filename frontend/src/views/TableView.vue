@@ -51,31 +51,31 @@ const freeCount = computed(() => tables.value.filter((t) => t.status === 'Free')
 const occupiedCount = computed(() => tables.value.filter((t) => t.status === 'Occupied').length)
 const reservedCount = computed(() => tables.value.filter((t) => t.status === 'Reserved').length)
 
-const statusStyles: Record<string, { card: string; badge: string; dot: string; icon: string }> = {
+const statusStyles: Record<string, { card: string; badge: string; dot: string; icon: string; gradient: string; glow: string }> = {
   Free: {
-    card: 'border-green-200 bg-green-50/50 hover:border-green-300 hover:shadow-green-100/50',
+    card: 'hover:shadow-green-200/60',
     badge: 'bg-green-100 text-green-700',
     dot: 'bg-green-500',
-    icon: 'text-green-500',
+    icon: 'text-green-600',
+    gradient: 'from-green-50 via-green-50/30 to-white',
+    glow: 'shadow-green-200/40',
   },
   Occupied: {
-    card: 'border-red-200 bg-red-50/50 hover:border-red-300 hover:shadow-red-100/50',
-    badge: 'bg-red-100 text-red-700',
-    dot: 'bg-red-500',
-    icon: 'text-red-500',
+    card: 'hover:shadow-rose-200/60',
+    badge: 'bg-rose-100 text-rose-700',
+    dot: 'bg-rose-500',
+    icon: 'text-rose-600',
+    gradient: 'from-rose-50 via-rose-50/30 to-white',
+    glow: 'shadow-rose-200/40',
   },
   Reserved: {
-    card: 'border-amber-200 bg-amber-50/50 hover:border-amber-300 hover:shadow-amber-100/50',
+    card: 'hover:shadow-amber-200/60',
     badge: 'bg-amber-100 text-amber-700',
     dot: 'bg-amber-500',
-    icon: 'text-amber-500',
+    icon: 'text-amber-600',
+    gradient: 'from-amber-50 via-amber-50/30 to-white',
+    glow: 'shadow-amber-200/40',
   },
-}
-
-const statusIcons: Record<string, string> = {
-  Free: '●',
-  Occupied: '●',
-  Reserved: '◉',
 }
 
 // ---- Methods ----
@@ -227,11 +227,11 @@ onMounted(() => {
             v-model="searchQuery"
             type="text"
             placeholder="Search tables..."
-            class="w-44 rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-700 placeholder-gray-400 focus:border-slate-500 focus:outline-none"
+            class="w-44 rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-700 placeholder-gray-400 focus:border-primary focus:outline-none"
           />
         </div>
         <button
-          class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-slate-800 active:scale-95"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-primary-dark active:scale-95"
           @click="openCreateModal"
         >
           <svg
@@ -261,7 +261,7 @@ onMounted(() => {
         class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all"
         :class="
           statusFilter === f
-            ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+            ? 'border-primary bg-primary text-white shadow-sm'
             : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'
         "
         @click="statusFilter = f"
@@ -283,7 +283,7 @@ onMounted(() => {
 
     <!-- Loading -->
     <div v-if="isLoading" class="mt-8 flex flex-col items-center gap-3 py-16">
-      <div class="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600"></div>
+      <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary-300 border-t-primary"></div>
       <span class="text-sm text-gray-500">Loading tables...</span>
     </div>
 
@@ -292,64 +292,89 @@ onMounted(() => {
       <div
         v-for="table in filteredTables"
         :key="table.id"
-        class="group relative flex flex-col rounded-2xl border-2 p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
-        :class="statusStyles[table.status].card"
+        class="group relative flex flex-col rounded-2xl border border-gray-100 bg-gradient-to-br p-5 shadow-md transition-all duration-300 hover:-translate-y-1.5"
+        :class="[statusStyles[table.status].gradient, statusStyles[table.status].glow, statusStyles[table.status].card]"
       >
+        <!-- Decorative top-right shape -->
+        <div
+          class="absolute -right-6 -top-6 h-16 w-16 rounded-full opacity-15"
+          :class="statusStyles[table.status].dot + '/30'"
+        ></div>
+
         <!-- Action buttons (hover reveal) -->
-        <div class="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div class="absolute right-3 top-3 z-10 flex gap-1.5 opacity-0 transition-all duration-200 group-hover:opacity-100">
           <button
-            class="rounded-lg bg-white/80 p-1.5 text-gray-500 backdrop-blur-sm transition-colors hover:bg-white hover:text-slate-700"
+            class="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-400 shadow-sm transition-all hover:border-gray-300 hover:text-primary hover:shadow-md"
             title="Edit table"
             @click="openEditModal(table)"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
             </svg>
           </button>
           <button
-            class="rounded-lg bg-white/80 p-1.5 text-gray-500 backdrop-blur-sm transition-colors hover:bg-red-50 hover:text-red-600"
+            class="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-400 shadow-sm transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500 hover:shadow-md"
             title="Delete table"
             @click="confirmDelete(table)"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
             </svg>
           </button>
         </div>
 
-        <!-- Table icon + ID -->
-        <div class="mb-3 flex items-start justify-between">
-          <div class="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" :class="statusStyles[table.status].icon">
-              <path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1"/>
-            </svg>
-          </div>
+        <!-- Status badge (top-left) -->
+        <div class="flex items-start justify-between">
           <span
-            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest shadow-sm"
             :class="statusStyles[table.status].badge"
           >
-            <span class="h-1.5 w-1.5 rounded-full" :class="statusStyles[table.status].dot"></span>
+            <span class="h-2 w-2 rounded-full" :class="statusStyles[table.status].dot"></span>
             {{ table.status }}
           </span>
         </div>
 
-        <!-- Table ID -->
-        <p class="text-xl font-bold text-gray-900">{{ table.table_id }}</p>
-
-        <!-- Seats -->
-        <div class="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          <span>{{ table.seats }} seat{{ table.seats > 1 ? 's' : '' }}</span>
+        <!-- Icon + Table ID (hero) -->
+        <div class="mt-4 flex flex-col items-center gap-1.5">
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-xl shadow-sm"
+            :class="statusStyles[table.status].badge"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" :class="statusStyles[table.status].icon">
+              <path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1"/>
+            </svg>
+          </div>
+          <p class="text-2xl font-extrabold tracking-tight text-gray-900">{{ table.table_id }}</p>
         </div>
 
-        <!-- Order ID -->
-        <div v-if="table.order_id" class="mt-2 inline-flex items-center gap-1 rounded-md bg-white/60 px-2 py-0.5 text-[11px] font-medium text-gray-600 w-fit">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-          </svg>
-          {{ table.order_id }}
+        <!-- Divider -->
+        <div class="my-3 border-t border-gray-200/60"></div>
+
+        <!-- Details row: Seats | Order -->
+        <div class="flex items-center justify-between gap-2">
+          <!-- Seats -->
+          <div class="flex items-center gap-1.5 text-sm">
+            <div
+              class="flex h-6 w-6 items-center justify-center rounded-md"
+              :class="statusStyles[table.status].badge"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="statusStyles[table.status].icon">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <span class="font-semibold text-gray-700">{{ table.seats }}</span>
+            <span class="text-gray-400">kursi</span>
+          </div>
+
+          <!-- Order ID (if any) -->
+          <div v-if="table.order_id" class="flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2 py-1 text-[10px] font-bold text-gray-500 shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              </svg>
+              {{ table.order_id }}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -371,7 +396,7 @@ onMounted(() => {
       </div>
       <button
         v-if="statusFilter === 'all'"
-        class="mt-2 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-slate-800 active:scale-95"
+        class="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-primary-dark active:scale-95"
         @click="openCreateModal"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -406,7 +431,7 @@ onMounted(() => {
               type="text"
               placeholder="e.g. T-13"
               :disabled="isEditing"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition-colors focus:border-slate-500 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition-colors focus:border-primary focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             />
             <p v-if="isEditing" class="mt-1 text-[11px] text-gray-400">Table ID cannot be changed.</p>
           </div>
@@ -428,7 +453,7 @@ onMounted(() => {
                 type="number"
                 min="1"
                 max="20"
-                class="w-20 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center text-sm font-semibold text-gray-900 transition-colors focus:border-slate-500 focus:bg-white focus:outline-none"
+                class="w-20 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-center text-sm font-semibold text-gray-900 transition-colors focus:border-primary focus:bg-white focus:outline-none"
               />
               <button
                 class="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-100 active:scale-95"
@@ -468,7 +493,7 @@ onMounted(() => {
               v-model="form.order_id"
               type="text"
               placeholder="e.g. #1001"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition-colors focus:border-slate-500 focus:bg-white focus:outline-none"
+              class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 transition-colors focus:border-primary focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -486,7 +511,7 @@ onMounted(() => {
               Cancel
             </button>
             <button
-              class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-slate-900 py-2.5 text-sm font-bold text-white transition-all hover:bg-slate-800 active:scale-95 disabled:opacity-50"
+              class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-sm font-bold text-white transition-all hover:bg-primary-dark active:scale-95 disabled:opacity-50"
               :disabled="isSaving"
               @click="saveTable"
             >
@@ -563,7 +588,7 @@ onMounted(() => {
         <div
           v-if="toast"
           class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 transform rounded-lg px-6 py-3 text-sm font-medium text-white shadow-lg"
-          :class="toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'"
+          :class="toast.type === 'success' ? 'bg-success-dark' : 'bg-red-600'"
         >
           {{ toast.message }}
         </div>

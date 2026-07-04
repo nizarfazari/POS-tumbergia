@@ -18,7 +18,7 @@ func NewTableService() *TableService {
 
 // CreateTableRequest holds input for creating a table.
 type CreateTableRequest struct {
-	TableID string `json:"table_id" binding:"required"`
+	Label   string `json:"table_id" binding:"required"`
 	Seats   int    `json:"seats" binding:"required,min=1"`
 	Status  string `json:"status"`
 	OrderID string `json:"order_id,omitempty"`
@@ -52,9 +52,9 @@ func (s *TableService) GetByID(ctx context.Context, id uint) (*models.Table, err
 // Create adds a new table.
 func (s *TableService) Create(ctx context.Context, req CreateTableRequest) (*models.Table, error) {
 	table := models.Table{
-		TableID: req.TableID,
-		Seats:   req.Seats,
-		Status:  req.Status,
+		Label:  req.Label,
+		Seats:  req.Seats,
+		Status: req.Status,
 	}
 	if table.Status == "" {
 		table.Status = "Free"

@@ -17,4 +17,8 @@ export const cashApi = {
   async closeDay(closing_cash: number): Promise<CashRecord> {
     return api.post<CashRecord>('/cash/closing', { closing_cash })
   },
+
+  async addExpense(description: string, amount: number): Promise<CashRecord> {
+    return api.post<CashRecord>('/cash/expense', { description, amount })
+  },
 }

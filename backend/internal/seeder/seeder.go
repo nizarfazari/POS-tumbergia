@@ -57,32 +57,23 @@ func seedUsers(ctx context.Context) error {
 }
 
 func seedCategoriesAndMenuItems(ctx context.Context) error {
-	var catCount int64
-	if err := database.DB.WithContext(ctx).Model(&models.Category{}).Count(&catCount).Error; err != nil {
-		return err
-	}
-
 	categoryNames := []string{"Main Course", "Appetizers", "Desserts", "Beverages"}
 	categoryMap := make(map[string]uint)
 
-	if catCount == 0 {
-		for _, name := range categoryNames {
-			cat := models.Category{Name: name}
+	// Ensure all expected categories exist — idempotently create missing ones
+	for _, name := range categoryNames {
+		var cat models.Category
+		err := database.DB.WithContext(ctx).Where("name = ?", name).First(&cat).Error
+		if err != nil {
+			// Category doesn't exist — create it
+			cat = models.Category{Name: name}
 			if err := database.DB.WithContext(ctx).Create(&cat).Error; err != nil {
-				return err
+				return fmt.Errorf("failed to create category %s: %w", name, err)
 			}
-			categoryMap[name] = cat.ID
 		}
-		fmt.Println("Default categories seeded")
-	} else {
-		var existing []models.Category
-		if err := database.DB.WithContext(ctx).Find(&existing).Error; err != nil {
-			return err
-		}
-		for _, cat := range existing {
-			categoryMap[cat.Name] = cat.ID
-		}
+		categoryMap[name] = cat.ID
 	}
+	fmt.Println("Default categories seeded")
 
 	var menuCount int64
 	if err := database.DB.WithContext(ctx).Model(&models.MenuItem{}).Count(&menuCount).Error; err != nil {
@@ -147,9 +138,9 @@ func seedTables(ctx context.Context) error {
 
 	for _, t := range tables {
 		table := models.Table{
-			TableID: t.id,
-			Seats:   t.seats,
-			Status:  t.status,
+			Label:  t.id,
+			Seats:  t.seats,
+			Status: t.status,
 			OrderID: t.order,
 		}
 		if err := database.DB.WithContext(ctx).Create(&table).Error; err != nil {
@@ -213,27 +204,27 @@ func seedTransactionsAndCash(ctx context.Context) error {
 
 	transactions := []models.Transaction{
 		{
-			TransactionID: "TXN-202506200001",
+			TransactionID: "TBG-202506200001",
 			Total:         97000,
 			PaymentMethod: "cash",
-			Status:        "complete",
+			Status:        "completed",
 			TableNumber:   "T-01",
 			CustomerName:  "Pelanggan-01",
 			Timestamp:     now.Add(-24 * time.Hour),
 			Date:          now.Add(-24 * time.Hour).Format("2006-01-02"),
 		},
 		{
-			TransactionID: "TXN-202506200002",
+			TransactionID: "TBG-202506200002",
 			Total:         134000,
 			PaymentMethod: "qris",
-			Status:        "complete",
+			Status:        "completed",
 			TableNumber:   "T-03",
 			CustomerName:  "Budi Santoso",
 			Timestamp:     now.Add(-20 * time.Hour),
 			Date:          now.Add(-24 * time.Hour).Format("2006-01-02"),
 		},
 		{
-			TransactionID: "TXN-202506210001",
+			TransactionID: "TBG-202506210001",
 			Total:         67000,
 			PaymentMethod: "cash",
 			Status:        "waiting",

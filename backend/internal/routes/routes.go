@@ -22,6 +22,7 @@ func Setup(router *gin.Engine, cfg *config.Config) {
 	categoryHandler := handlers.NewCategoryHandler()
 	transactionHandler := handlers.NewTransactionHandler()
 	reportHandler := handlers.NewReportHandler()
+	dailyReportHandler := handlers.NewDailyReportHandler()
 	tableHandler := handlers.NewTableHandler()
 	cashHandler := handlers.NewCashHandler()
 	settingHandler := handlers.NewSettingHandler()
@@ -53,6 +54,7 @@ func Setup(router *gin.Engine, cfg *config.Config) {
 		// Categories
 		protected.GET("/categories", categoryHandler.GetAll)
 		protected.POST("/categories", categoryHandler.Create)
+		protected.PUT("/categories/:id", categoryHandler.Update)
 		protected.DELETE("/categories/:id", categoryHandler.Delete)
 
 		// Transactions / Orders
@@ -67,6 +69,7 @@ func Setup(router *gin.Engine, cfg *config.Config) {
 		protected.GET("/reports/sales", reportHandler.TodaySales)
 		protected.GET("/reports/best-sellers", reportHandler.BestSellers)
 		protected.GET("/reports/payment-breakdown", reportHandler.PaymentBreakdown)
+		protected.GET("/reports/daily", dailyReportHandler.GetDailyReport)
 
 		// Tables
 		protected.GET("/tables", tableHandler.GetAll)
@@ -80,6 +83,7 @@ func Setup(router *gin.Engine, cfg *config.Config) {
 		protected.POST("/cash/opening", cashHandler.SetOpeningCash)
 		protected.POST("/cash/actual", cashHandler.SetActualCash)
 		protected.POST("/cash/closing", cashHandler.CloseDay)
+		protected.POST("/cash/expense", cashHandler.AddExpense)
 
 		// Settings
 		protected.GET("/settings", settingHandler.GetAll)

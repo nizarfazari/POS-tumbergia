@@ -48,6 +48,30 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 	utils.Success(c, http.StatusCreated, category)
 }
 
+// Update updates a category name.
+func (h *CategoryHandler) Update(c *gin.Context) {
+	id, err := parseID(c)
+	if err != nil {
+		utils.Error(c, http.StatusBadRequest, "invalid id")
+		return
+	}
+
+	var req struct {
+		Name string `json:"name" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	category, err := h.service.Update(c.Request.Context(), id, req.Name)
+	if err != nil {
+		utils.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.Success(c, http.StatusOK, category)
+}
+
 // Delete removes a category.
 func (h *CategoryHandler) Delete(c *gin.Context) {
 	id, err := parseID(c)

@@ -5,10 +5,12 @@ import "time"
 // Transaction represents a POS transaction / order.
 type Transaction struct {
 	ID            uint              `gorm:"primaryKey" json:"id"`
-	TransactionID string            `gorm:"uniqueIndex;not null;size:255" json:"transaction_id"` // e.g., TXN-XXXXXX
+	TransactionID string            `gorm:"uniqueIndex;not null;size:255" json:"transaction_id"` // e.g., TBG-XXXXXX
 	Total         int               `gorm:"not null" json:"total"`
-	PaymentMethod string            `gorm:"not null;size:255" json:"payment_method"`     // cash | qris
-	Status        string            `gorm:"not null;size:255;default:waiting" json:"status"` // waiting | complete
+	PaymentMethod string            `gorm:"size:255" json:"payment_method"`     // cash | qris (empty until completed)
+	Status        string            `gorm:"not null;size:255;default:waiting" json:"status"` // waiting | completed
+	TableID       *uint             `json:"table_id,omitempty"`          // FK → Table.ID
+	Table         *Table            `gorm:"foreignKey:TableID" json:"table,omitempty"`
 	TableNumber   string            `gorm:"not null;size:255" json:"table_number"`
 	CustomerName  string            `gorm:"not null;size:255" json:"customer_name"`
 	Items         []TransactionItem `json:"items"`

@@ -29,17 +29,21 @@ type DashboardStats struct {
 
 // SalesByItem holds aggregated sales data for a single item.
 type SalesByItem struct {
+	ID       uint   `json:"id"`
 	Name     string `json:"name"`
 	Quantity int    `json:"quantity"`
 	Revenue  int    `json:"revenue"`
 }
 
-// BestSellerItem extends SalesByItem with percentage.
+// BestSellerItem extends SalesByItem with percentage and category info.
 type BestSellerItem struct {
-	Name       string  `json:"name"`
-	Quantity   int     `json:"quantity"`
-	Revenue    int     `json:"revenue"`
-	Percentage float64 `json:"percentage"`
+	ID           uint    `json:"id"`
+	Name         string  `json:"name"`
+	CategoryID   uint    `json:"category_id"`
+	CategoryName string  `json:"category_name"`
+	Quantity     int     `json:"quantity"`
+	Revenue      int     `json:"revenue"`
+	Percentage   float64 `json:"percentage"`
 }
 
 // PaymentBreakdown holds revenue per payment method.
@@ -83,11 +87,36 @@ func (s *ReportService) GetTodaySalesByItem(ctx context.Context) ([]SalesByItem,
 	return s.getSalesByItemForDateRange(ctx, today, today)
 }
 
-// GetBestSellers returns best sellers for a given date range.
-func (s *ReportService) GetBestSellers(ctx context.Context, startDate, endDate string) ([]BestSellerItem, error) {
+// GetBestSellers returns best sellers for a given date range, optionally filtered by category.
+func (s *ReportService) GetBestSellers(ctx context.Context, startDate, endDate string, categoryID uint) ([]BestSellerItem, error) {
 	sales, err := s.getSalesByItemForDateRange(ctx, startDate, endDate)
 	if err != nil {
 		return nil, err
+	}
+
+	// Fetch category info for all sold items
+	var itemIDs []uint
+	for _, sale := range sales {
+		itemIDs = append(itemIDs, sale.ID)
+	}
+	categoryMap := make(map[uint]struct {
+		CategoryID   uint
+		CategoryName string
+	})
+	if len(itemIDs) > 0 {
+		var menuItems []models.MenuItem
+		if err := database.DB.WithContext(ctx).Preload("Category").Where("id IN ?", itemIDs).Find(&menuItems).Error; err != nil {
+			return nil, fmt.Errorf("failed to fetch menu items: %w", err)
+		}
+		for _, mi := range menuItems {
+			categoryMap[mi.ID] = struct {
+				CategoryID   uint
+				CategoryName string
+			}{
+				CategoryID:   mi.CategoryID,
+				CategoryName: mi.Category.Name,
+			}
+		}
 	}
 
 	totalQty := 0
@@ -97,15 +126,24 @@ func (s *ReportService) GetBestSellers(ctx context.Context, startDate, endDate s
 
 	var bestSellers []BestSellerItem
 	for _, s := range sales {
+		// Skip if category filter is active and doesn't match
+		catInfo := categoryMap[s.ID]
+		if categoryID > 0 && catInfo.CategoryID != categoryID {
+			continue
+		}
+
 		percentage := 0.0
 		if totalQty > 0 {
 			percentage = float64(int(float64(s.Quantity)/float64(totalQty)*1000)) / 10
 		}
 		bestSellers = append(bestSellers, BestSellerItem{
-			Name:       s.Name,
-			Quantity:   s.Quantity,
-			Revenue:    s.Revenue,
-			Percentage: percentage,
+			ID:           s.ID,
+			Name:         s.Name,
+			CategoryID:   catInfo.CategoryID,
+			CategoryName: catInfo.CategoryName,
+			Quantity:     s.Quantity,
+			Revenue:      s.Revenue,
+			Percentage:   percentage,
 		})
 	}
 	return bestSellers, nil
@@ -152,6 +190,7 @@ func (s *ReportService) getSalesByItemForDateRange(ctx context.Context, startDat
 		for _, item := range txn.Items {
 			if _, ok := itemMap[item.MenuItemID]; !ok {
 				itemMap[item.MenuItemID] = &SalesByItem{
+					ID:   item.MenuItemID,
 					Name: item.Name,
 				}
 			}

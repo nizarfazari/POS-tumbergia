@@ -108,8 +108,17 @@ func (s *MenuService) Update(ctx context.Context, id uint, req UpdateMenuRequest
 
 // Delete removes a menu item.
 func (s *MenuService) Delete(ctx context.Context, id uint) error {
+	// Check if the menu item has been used in any transactions
+	var count int64
+	if err := database.DB.WithContext(ctx).Model(&models.TransactionItem{}).Where("menu_item_id = ?", id).Count(&count).Error; err != nil {
+		return fmt.Errorf("failed to check item usage: %w", err)
+	}
+	if count > 0 {
+		return fmt.Errorf("tidak dapat menghapus item ini karena sudah tercatat di %d transaksi. Sebaiknya ubah status menjadi 'Out of Stock' saja", count)
+	}
+
 	if err := database.DB.WithContext(ctx).Delete(&models.MenuItem{}, id).Error; err != nil {
-		return fmt.Errorf("failed to delete menu item: %w", err)
+		return fmt.Errorf("gagal menghapus menu item: %w", err)
 	}
 	return nil
 }

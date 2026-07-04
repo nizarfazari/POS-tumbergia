@@ -4,14 +4,67 @@
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
+
+  /* Restaurant POS Design System */
+  --color-primary: #0F7C7B;
+  --color-primary-light: #E6F5F4;
+  --color-primary-dark: #0A5F5E;
+  --color-primary-50: #F0FAFA;
+  --color-primary-100: #D1EEEC;
+  --color-primary-200: #A3DDDA;
+  --color-primary-300: #75CDC7;
+  --color-primary-400: #47BCB5;
+  --color-primary-500: #0F7C7B;
+  --color-primary-600: #0C6362;
+  --color-primary-700: #094A4A;
+  --color-primary-800: #063231;
+  --color-primary-900: #031919;
+
+  --color-secondary: #F6C445;
+  --color-secondary-light: #FEF9EB;
+  --color-secondary-dark: #D4A520;
+  --color-secondary-50: #FFFBEB;
+  --color-secondary-100: #FEF3C7;
+  --color-secondary-200: #FDE68A;
+  --color-secondary-300: #FCD34D;
+  --color-secondary-400: #F8C52C;
+  --color-secondary-500: #F6C445;
+  --color-secondary-600: #D4A520;
+  --color-secondary-700: #A67C17;
+  --color-secondary-800: #78540E;
+  --color-secondary-900: #4A3207;
+
+  --color-background: #F5F0E1;
+  --color-surface: #FFFFFF;
+
+  --color-success: #0A8A52;
+  --color-success-light: #E8FFF4;
+  --color-success-dark: #066B3E;
+  --color-warning: #C17A00;
+  --color-warning-light: #FFF4D6;
+  --color-info: #2F6FED;
+  --color-info-light: #E8F4FF;
+
+  --radius-card: 16px;
 }
 
 body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-background);
 }
 
 #app {
   min-height: 100vh;
+}
+
+/* Smooth transitions for theme-aware elements */
+.sidebar-link {
+  transition: all 0.2s ease;
+}
+
+/* Custom card shadow */
+.card-shadow {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }

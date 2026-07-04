@@ -136,33 +136,45 @@ function toggleMobileMenu() {
   </template>
 
   <!-- App Pages (sidebar + main content) -->
-  <div v-else class="flex min-h-screen bg-gray-50">
+  <div v-else class="flex min-h-screen bg-background">
     <!-- Mobile Overlay -->
     <div
       v-if="isMobileMenuOpen"
-      class="fixed inset-0 z-40 bg-black/50 lg:hidden"
+      class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
       @click="toggleMobileMenu"
     />
 
     <!-- Sidebar -->
     <aside
-      class="fixed inset-y-0 left-0 z-50 w-64 transform bg-slate-900 text-white transition-transform duration-200 lg:static lg:translate-x-0"
-      :class="isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'"
+      class="fixed inset-y-0 left-0 z-50 w-64 transform bg-surface transition-transform duration-300 lg:static lg:translate-x-0"
+      :class="isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'"
     >
-      <div class="flex h-16 items-center border-b border-slate-700 px-6">
-        <span class="text-xl font-bold tracking-wide">Admin POS</span>
+      <!-- Brand -->
+      <div class="flex h-16 items-center gap-3 border-b border-gray-100 px-6">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-lg font-bold tracking-tight text-gray-900">POS</span>
+          <span class="text-lg font-bold text-primary">Tumbergia</span>
+        </div>
       </div>
 
-      <nav class="mt-4 flex flex-col gap-1 px-3">
+      <!-- Navigation -->
+      <nav class="mt-3 flex flex-col gap-0.5 px-3">
         <RouterLink
           v-for="item in navItems"
           :key="item.path"
           :to="item.path"
-          class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
+          class="sidebar-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium"
           :class="
             isActive(item.path)
-              ? 'bg-slate-800 text-white'
-              : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              ? 'bg-secondary text-primary-800 shadow-sm'
+              : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
           "
           @click="isMobileMenuOpen = false"
         >
@@ -170,14 +182,22 @@ function toggleMobileMenu() {
           {{ item.name }}
         </RouterLink>
       </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4">
+        <div class="rounded-xl bg-primary-50 p-3">
+          <p class="text-xs font-medium text-primary-700">Need help?</p>
+          <p class="mt-0.5 text-[11px] text-primary-500">Check the documentation</p>
+        </div>
+      </div>
     </aside>
 
     <!-- Main Content -->
-    <div class="flex flex-1 flex-col">
+    <div class="flex flex-1 flex-col min-w-0">
       <!-- Mobile Header -->
-      <header class="flex h-16 items-center gap-4 border-b border-gray-200 bg-white px-4 lg:hidden">
+      <header class="flex h-16 items-center gap-4 border-b border-gray-100 bg-surface px-4 lg:hidden">
         <button
-          class="flex items-center justify-center rounded-lg p-2 text-gray-600 hover:bg-gray-100"
+          class="flex items-center justify-center rounded-xl p-2 text-gray-500 hover:bg-gray-50"
           @click="toggleMobileMenu"
           aria-label="Toggle menu"
         >
@@ -185,7 +205,7 @@ function toggleMobileMenu() {
             <path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>
           </svg>
         </button>
-        <span class="text-lg font-semibold">Admin POS</span>
+        <span class="text-lg font-bold text-gray-900">POS Tumbergia</span>
       </header>
 
       <PageNavbar />
