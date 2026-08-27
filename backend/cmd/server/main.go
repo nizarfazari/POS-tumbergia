@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"be-pos/config"
-	"be-pos/internal/database"
-	"be-pos/internal/models"
-	"be-pos/internal/routes"
-	"be-pos/internal/seeder"
+	"be-pos/pkg/database"
+	"be-pos/pkg/models"
+	"be-pos/pkg/routes"
+	"be-pos/pkg/seeder"
 
 	"github.com/gin-gonic/gin"
 )

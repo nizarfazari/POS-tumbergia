@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"be-pos/internal/database"
-	"be-pos/internal/models"
+	"be-pos/pkg/database"
+	"be-pos/pkg/models"
 )
 
 // DailyReport holds all data for a daily accounting report.

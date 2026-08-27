@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"be-pos/internal/database"
-	"be-pos/internal/models"
+	"be-pos/pkg/database"
+	"be-pos/pkg/models"
 )
 
 // CategoryService handles category business logic.

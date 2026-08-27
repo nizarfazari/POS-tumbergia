@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"be-pos/internal/database"
-	"be-pos/internal/models"
-	"be-pos/internal/utils"
+	"be-pos/pkg/database"
+	"be-pos/pkg/models"
+	"be-pos/pkg/utils"
 )
 
 // TransactionService handles transaction business logic.

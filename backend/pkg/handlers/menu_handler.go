@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"be-pos/config"
-	"be-pos/internal/services"
-	"be-pos/internal/utils"
+	"be-pos/pkg/services"
+	"be-pos/pkg/utils"
 
 	"github.com/gin-gonic/gin"
 )

@@ -200,201 +200,37 @@ async function confirmComplete(order: Transaction, paymentMethod: 'cash' | 'qris
   }
 }
 
-// ---- Print Receipt ----
-function printReceipt(order: Transaction) {
+// ---- Print Receipt via backend ESC/POS ----
+const isPrinting = ref(false)
+
+async function printReceipt(order: Transaction) {
   const cashInfo = cashPayments.value[order.id]
   const isCash = order.payment_method === 'cash'
-  const cashAmount = isCash && cashInfo ? cashInfo.cash_amount : undefined
-  const change = isCash && cashInfo ? cashInfo.change : undefined
 
-  const itemRows = order.items
-    .map(
-      (item) => `
-        <tr>
-          <td style="text-align:left;padding:4px 0;">
-            <span style="font-weight:600;">${item.quantity}x</span> ${item.name}
-          </td>
-          <td style="text-align:right;padding:4px 0;white-space:nowrap;">
-            ${formatRupiah(item.price * item.quantity)}
-          </td>
-        </tr>`,
-    )
-    .join('')
-
-  const receiptHTML = `
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Nota - ${order.transaction_id}</title>
-<style scoped>
-  @page { margin: 0; size: 80mm auto; }
-
-  @media print {
-    :global(*) {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    :global(body) {
-      width: 80mm;
-      padding: 10px;
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      line-height: 1.35;
-      color: #000;
-    }
+  isPrinting.value = true
+  try {
+    await transactionApi.printReceipt({
+      transaction_id: order.transaction_id,
+      date: formatDate(order.timestamp),
+      time: formatTime(order.timestamp),
+      table_number: order.table_number,
+      customer_name: order.customer_name,
+      items: order.items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity,
+        price: i.price,
+      })),
+      total: order.total,
+      payment_method: order.payment_method,
+      cash_amount: isCash && cashInfo ? cashInfo.cash_amount : undefined,
+      change: isCash && cashInfo ? cashInfo.change : undefined,
+    })
+  } catch (err) {
+    console.error('Print failed:', err)
+    alert('Gagal mencetak. Pastikan printer sudah dikonfigurasi di Settings.')
+  } finally {
+    isPrinting.value = false
   }
-
-  .header {
-    text-align: center;
-    margin-bottom: 8px;
-  }
-
-  .header h1 {
-    font-size: 22px;
-    font-weight: 900;
-    letter-spacing: 2px;
-    margin-bottom: 2px;
-  }
-
-  .header .tagline,
-  .header .address {
-    font-size: 8px;
-    line-height: 1.2;
-  }
-
-  .divider {
-    border-top: 1px dashed #000;
-    margin: 8px 0;
-  }
-
-  .divider-solid {
-    border-top: 2px solid #000;
-    margin: 8px 0;
-  }
-
-  .order-info,
-  .payment-info,
-  .totals,
-  .items {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .order-info td,
-  .payment-info td,
-  .totals td {
-    padding: 2px 0;
-  }
-
-  .order-info td:last-child,
-  .payment-info td:last-child,
-  .totals td:last-child {
-    text-align: right;
-  }
-
-  .items {
-    font-size: 11px;
-  }
-
-  .items td {
-    padding: 2px 0;
-    vertical-align: top;
-  }
-
-  .grand-total {
-    border-top: 1px solid #000;
-    border-bottom: 1px solid #000;
-  }
-
-  .grand-total td {
-    padding: 5px 0;
-    font-size: 15px;
-    font-weight: 900;
-  }
-
-  .footer {
-    text-align: center;
-    margin-top: 10px;
-    font-size: 10px;
-  }
-
-  .footer .thanks {
-    font-weight: bold;
-    margin-bottom: 4px;
-  }
-
-  .footer .emoji {
-    font-size: 11px;
-  }
-</style>
-
-</head>
-<body>
- <div class="header">
-  <h1>TUMBERGIA</h1>
-  <p class="tagline">Tumbuh Bersama &amp; Bahagia</p>
-  <p class="address">Sembungan, Wukirsari, Sleman</p>
-</div>
-
-  <div class="divider"></div>
-  <table class="order-info" style="width:100%;">
-    <tr><td>No. Nota</td><td>${order.transaction_id}</td></tr>
-    <tr><td>Tanggal</td><td>${formatDate(order.timestamp)} ${formatTime(order.timestamp)}</td></tr>
-    <tr><td>Meja</td><td>${order.table_number}</td></tr>
-    <tr><td>Pelanggan</td><td>${order.customer_name}</td></tr>
-  </table>
-  <div class="divider"></div>
-  <table class="items">
-    ${itemRows}
-  </table>
-  <div class="divider"></div>
-  <table class="totals" style="width:100%;">
-    <tr class="grand-total">
-      <td>Total</td>
-      <td>${formatRupiah(order.total)}</td>
-    </tr>
-  </table>
-  <div class="divider"></div>
-  <table class="payment-info" style="width:100%;">
-    <tr><td>Pembayaran</td><td>${isCash ? 'Tunai' : 'QRIS'}</td></tr>
-    ${isCash && cashAmount ? `<tr><td>Uang Tunai</td><td>${formatRupiah(cashAmount)}</td></tr>` : ''}
-    ${isCash && change !== undefined && change >= 0 ? `<tr><td>Kembalian</td><td>${formatRupiah(change)}</td></tr>` : ''}
-  </table>
-  <div class="divider-solid"></div>
- <div class="footer">
-  <p class="thanks">Terima Kasih</p>
-  <p>Atas Kunjungan Anda</p>
-
-  <div style="margin:6px 0;">
-    <p style="font-size:8px;">Kritik &amp; Saran</p>
-    <p style="font-size:9px;">🎵 TikTok : @warungtumbergia</p>
-    <p style="font-size:9px;">📸 Instagram : @tumbergia</p>
-  </div>
-</div>
-</div>
-
-</body>
-</html>`
-
-  const printWindow = window.open('', '_blank', 'width=400,height=600')
-  if (!printWindow) return
-
-  printWindow.document.write(receiptHTML)
-  printWindow.document.close()
-  printWindow.focus()
-
-  // Auto-trigger print after content loads
-  printWindow.onload = () => {
-    printWindow.print()
-  }
-
-  // Fallback: print immediately for already-loaded content
-  setTimeout(() => {
-    printWindow.print()
-  }, 500)
 }
 
 onMounted(() => {
@@ -747,10 +583,22 @@ onMounted(() => {
           <span class="text-[10px] text-gray-350">{{ formatDate(order.timestamp) }}</span>
           <button
             v-if="order.status === 'completed' && order.payment_method"
-            class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-semibold text-gray-500 transition-all hover:bg-gray-200 hover:text-gray-700 active:scale-95"
+            class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-semibold text-gray-500 transition-all hover:bg-gray-200 hover:text-gray-700 active:scale-95 disabled:opacity-50"
+            :disabled="isPrinting"
             @click.stop="printReceipt(order)"
           >
             <svg
+              v-if="isPrinting"
+              class="h-3 w-3 animate-spin"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            <svg
+              v-else
               xmlns="http://www.w3.org/2000/svg"
               width="12"
               height="12"

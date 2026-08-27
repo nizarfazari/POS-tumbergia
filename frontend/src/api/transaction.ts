@@ -14,6 +14,19 @@ export interface UpdateStatusRequest {
   payment_method?: 'cash' | 'qris'
 }
 
+export interface PrintReceiptRequest {
+  transaction_id: string
+  date: string
+  time: string
+  table_number: string
+  customer_name: string
+  items: { name: string; quantity: number; price: number }[]
+  total: number
+  payment_method: string
+  cash_amount?: number
+  change?: number
+}
+
 export const transactionApi = {
   async getAll(status?: string, signal?: AbortSignal): Promise<Transaction[]> {
     const query = status ? `?status=${status}` : ''
@@ -34,5 +47,19 @@ export const transactionApi = {
 
   async updateStatus(id: number, data: UpdateStatusRequest): Promise<Transaction> {
     return api.put<Transaction>(`/transactions/${id}/status`, data)
+  },
+
+  async printReceipt(data: PrintReceiptRequest): Promise<void> {
+    return api.post<void>('/print/receipt', data)
+  },
+}
+
+export const printerApi = {
+  async listPorts(): Promise<{ name: string; description: string; is_usb: boolean }[]> {
+    return api.get('/print/ports')
+  },
+
+  async testPrint(port: string): Promise<void> {
+    return api.post<void>('/print/test', { port })
   },
 }

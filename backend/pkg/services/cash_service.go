@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"be-pos/internal/database"
-	"be-pos/internal/models"
+	"be-pos/pkg/database"
+	"be-pos/pkg/models"
 )
 
 // CashService handles daily cash management business logic.

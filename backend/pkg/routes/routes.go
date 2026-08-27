@@ -2,8 +2,8 @@ package routes
 
 import (
 	"be-pos/config"
-	"be-pos/internal/handlers"
-	"be-pos/internal/middleware"
+	"be-pos/pkg/handlers"
+	"be-pos/pkg/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,6 +26,7 @@ func Setup(router *gin.Engine, cfg *config.Config) {
 	tableHandler := handlers.NewTableHandler()
 	cashHandler := handlers.NewCashHandler()
 	settingHandler := handlers.NewSettingHandler()
+	printerHandler := handlers.NewPrinterHandler()
 
 	// Public routes
 	api := router.Group("/api")
@@ -90,5 +91,10 @@ func Setup(router *gin.Engine, cfg *config.Config) {
 		protected.GET("/settings/:key", settingHandler.GetByKey)
 		protected.POST("/settings", settingHandler.Upsert)
 		protected.DELETE("/settings/:key", settingHandler.Delete)
+
+		// Printer
+		protected.POST("/print/receipt", printerHandler.PrintReceipt)
+		protected.GET("/print/ports", printerHandler.ListPorts)
+		protected.POST("/print/test", printerHandler.TestPrint)
 	}
 }
